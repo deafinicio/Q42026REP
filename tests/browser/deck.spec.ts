@@ -261,6 +261,9 @@ test("peer editor exchanges signaling and handles available network routes", asy
     }
     await left.getByRole("button", { name: "Створити запрошення" }).click();
     const offer = await left.getByLabel("Код для колеги").inputValue();
+    await left
+      .getByRole("spinbutton", { name: "Сесії", exact: true })
+      .fill("5");
     await right.getByLabel("Запрошення або відповідь колеги").fill(offer);
     await right.getByRole("button", { name: "Прийняти код" }).click();
     const answer = await right.getByLabel("Код для колеги").inputValue();
@@ -276,6 +279,9 @@ test("peer editor exchanges signaling and handles available network routes", asy
       return;
     }
     await expect(right.getByText(/З’єднано\./)).toBeVisible({ timeout: 20000 });
+    await expect(
+      right.getByRole("spinbutton", { name: "Сесії", exact: true }),
+    ).toHaveValue("5");
     await left
       .getByRole("spinbutton", { name: "Сесії", exact: true })
       .fill("4");

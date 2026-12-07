@@ -108,6 +108,8 @@ export default function PeerEditor({
     session.current = s;
     if (host) merge(doc, latest.current);
     const attach = (ch: RTCDataChannel) => {
+      const connected = () =>
+        say("З’єднано. Зміни полів передаються між двома редакторами.");
       ch.binaryType = "arraybuffer";
       let parts: Uint8Array<ArrayBuffer>[] = [],
         length = 0,
@@ -127,10 +129,11 @@ export default function PeerEditor({
           .catch(() => say("З’єднання перервано."));
       };
       ch.onopen = () => {
-        say("З’єднано. Зміни полів передаються між двома редакторами.");
         if (host) {
+          merge(doc, latest.current);
           s.live = true;
           send(Y.encodeStateAsUpdate(doc));
+          connected();
         }
       };
       ch.onclose = () => {
@@ -152,7 +155,10 @@ export default function PeerEditor({
             const next = read(doc, latest.current);
             latest.current = next;
             apply.current(next);
-            s.live = true;
+            if (!s.live) {
+              s.live = true;
+              connected();
+            }
           } else if (e.data instanceof ArrayBuffer) {
             const bytes = new Uint8Array(e.data);
             length += bytes.length;
