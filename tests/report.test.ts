@@ -12,6 +12,7 @@ it("preserves missing values and confirmed zeros", () => {
   expect(total(d.months, "sessions")).toBeNull();
   d.months[1].sessions = 2;
   d.months[2].sessions = 0;
+  d.months[3].sessions = 0;
   expect(total(parseReport(d).months, "sessions")).toBe(2);
 });
 it("rejects invalid numbers, months and external image URLs", () => {
@@ -28,8 +29,26 @@ it("rejects invalid numbers, months and external image URLs", () => {
   expect(() => parseReport(d)).toThrow();
 });
 it("bounds clicker navigation and restores deep links", () => {
-  expect(advance(5, 1)).toBe(5);
+  expect(advance(6, 1)).toBe(6);
   expect(advance(0, -1)).toBe(0);
-  expect(indexFromHash("#october")).toBe(2);
+  expect(indexFromHash("#october")).toBe(3);
   expect(indexFromHash("#unknown")).toBe(0);
+});
+
+it("migrates a three-month draft while keeping photos, highlights and measured zeros", () => {
+  const data = structuredClone(emptyReport);
+  data.months[1].photos = [
+    { src: "assets/september.webp", caption: "Вересень" },
+  ];
+  data.months[1].participants = 0;
+  data.months[1].highlight = "Подія";
+  const upgraded = parseReport({
+    ...data,
+    version: 1,
+    months: data.months.slice(1),
+  });
+  expect(upgraded.version).toBe(2);
+  expect(upgraded.months[0]).toEqual(emptyReport.months[0]);
+  expect(upgraded.months[1]).toEqual(data.months[1]);
+  expect(upgraded.months[3].id).toBe("november");
 });

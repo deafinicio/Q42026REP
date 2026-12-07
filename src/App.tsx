@@ -22,7 +22,9 @@ import {
   ChevronDown,
   BookOpen,
   Box,
-  Image as ImageIcon,
+  Images,
+  DoorOpen,
+  MapPin,
   ArrowLeft,
   Download,
   Pencil,
@@ -37,7 +39,8 @@ import {
   type Metric,
 } from "./report";
 import { useDeck, download, resetDraft } from "./state";
-import { Relief } from "./Relief";
+import { Exhibition, ExhibitLinks, PhotoWall } from "./Exhibition";
+import { exhibits, period } from "./exhibits";
 const Editor = lazy(() => import("./Editor"));
 const Studio = lazy(() => import("./Studio"));
 const titles = {
@@ -132,10 +135,35 @@ export default function App() {
     ready,
   } = useDeck();
   const [photo, setPhoto] = useState(0),
+    [gallery, setGallery] = useState(false),
     [full, setFull] = useState(false);
   const down = useRef<{ x: number; y: number } | null>(null),
     returnFocus = useRef<HTMLElement | null>(null);
-  const month = step >= 1 && step <= 3 ? data.months[step - 1] : null;
+  const exhibitIndex = step - 1;
+  const exhibit = exhibits[exhibitIndex];
+  const month = exhibit ? data.months[exhibitIndex] : undefined;
+  const chart = chapters[step].id === "results";
+  const cover = step === 0;
+  const inTour = cover || !!exhibit;
+  function enter(index: number) {
+    goto(index + 1);
+  }
+  function addPhoto() {
+    if (!ready || !month) return;
+    useDeck.setState({ editMonth: exhibitIndex });
+    showMenu("edit");
+  }
+  function openPhoto(index: number) {
+    if (!month?.photos[index]) {
+      addPhoto();
+      return;
+    }
+    setPhoto(index);
+    showMenu("photo");
+  }
+  useEffect(() => {
+    setGallery(false);
+  }, [step]);
   function showMenu(m: NonNullable<typeof menu>) {
     returnFocus.current = document.activeElement as HTMLElement;
     open(m);
@@ -164,7 +192,26 @@ export default function App() {
       const el = e.target as HTMLElement;
       if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable)
         return;
+      if (menu === "photo" && month) {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          setPhoto((i) =>
+            Math.max(
+              0,
+              Math.min(
+                month.photos.length - 1,
+                i + (e.key === "ArrowRight" ? 1 : -1),
+              ),
+            ),
+          );
+        }
+        return;
+      }
       if (menu) return;
+      if (e.key === "Escape" && gallery) {
+        setGallery(false);
+        return;
+      }
       if (
         [
           "ArrowRight",
@@ -181,7 +228,7 @@ export default function App() {
         if (e.key === " " && el.tagName === "BUTTON") return;
         e.preventDefault();
         if (e.key === "Home") goto(0);
-        else if (e.key === "End") goto(5);
+        else if (e.key === "End") goto(chapters.length - 1);
         else
           goto(
             step +
@@ -192,7 +239,7 @@ export default function App() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [step, menu, goto, open]);
+  }, [step, menu, goto, open, gallery, month]);
   const photoItem = month?.photos[photo];
   return (
     <div className={"app " + (motion ? "" : "still")}>
@@ -226,7 +273,14 @@ export default function App() {
         </div>
       </header>
       <main
-        className={"stage step-" + step}
+        className={
+          "stage step-" + step + (inTour ? " tour-stage" : " summary-stage")
+        }
+        style={
+          exhibit
+            ? ({ "--accent": exhibit.color } as React.CSSProperties)
+            : undefined
+        }
         onTouchStart={(e) => {
           if (e.touches.length === 1)
             down.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -240,120 +294,156 @@ export default function App() {
             goto(step + (dx < 0 ? 1 : -1));
         }}
       >
-        <div className="stage-inner">
-          <div className="story" key={step}>
-            <div className="eyebrow">
-              <i />
-              {step === 0
-                ? "ЗВІТ ПРО ДІЯЛЬНІСТЬ"
-                : month
-                  ? "МІСЯЧНИЙ ОГЛЯД"
-                  : step === 4
-                    ? "ПОКАЗНИКИ ПЕРІОДУ"
-                    : "ПІДСУМКИ ПЕРІОДУ"}
-            </div>
-            {step === 0 ? (
-              <>
+        {inTour && (
+          <div
+            className={
+              "tour " +
+              (cover ? "tour-cover" : "tour-room") +
+              (gallery && exhibit ? " tour-wall" : "")
+            }
+          >
+            <Exhibition
+              index={cover ? -1 : exhibitIndex}
+              gallery={!!exhibit && gallery}
+              month={month}
+              onSelect={enter}
+              onPhoto={openPhoto}
+            />
+            {cover ? (
+              <div className="tour-cover-copy">
+                <div className="eyebrow">
+                  <i /> ЗВІТ ПРО ДІЯЛЬНІСТЬ
+                </div>
                 <h1>
-                  Хроніка
+                  Протимінна
                   <br />
-                  <em>осені.</em>
+                  <em>діяльність.</em>
                 </h1>
-                <p className="period">
-                  <CalendarDays size={17} />
-                  Вересень — листопад 2026
+                <p>Харківська обласна організація ТЧХУ</p>
+                <span className="tour-period">
+                  <CalendarDays size={16} />
+                  {period}
+                </span>
+              </div>
+            ) : (
+              <div className="tour-room-copy" key={exhibit.id}>
+                <button className="tour-return" onClick={() => goto(0)}>
+                  <ArrowLeft size={16} /> До входу
+                </button>
+                <p className="room-date">
+                  {exhibit.title} · {exhibit.code} / 2026
                 </p>
-                <p className="intro">
-                  Відділ протимінної діяльності
-                  <br />
-                  Харківської обласної організації ТЧХУ
-                </p>
-                <button className="primary" onClick={() => goto(1)}>
+                <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
+                {gallery ? (
+                  <p className="room-description">
+                    Виберіть рамку, щоб відкрити фотографію або додати її до
+                    звіту.
+                  </p>
+                ) : (
+                  <>
+                    <p className="room-description">{exhibit.description}</p>
+                    <div className="room-metrics">
+                      {metricKeys.map((k) => (
+                        <div key={k}>
+                          <b>{format(month![k])}</b>
+                          <span>{metrics[k]}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {month!.highlight && (
+                      <p className="room-highlight">{month!.highlight}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {cover ? (
+              <div className="tour-bottom">
+                <button className="primary tour-start" onClick={() => enter(0)}>
                   Розпочати перегляд <ArrowRight size={18} />
                 </button>
-              </>
-            ) : month ? (
-              <>
-                <h1>
-                  {chapters[step].title}
-                  <em>.</em>
-                </h1>
-                <p className="period">
-                  <CalendarDays size={16} />
-                  {step === 2 ? "01 — 31" : "01 — 30"} / {chapters[step].code} /
-                  2026
-                </p>
-                <div className="metrics">
-                  {metricKeys.map((k) => (
-                    <div key={k}>
-                      <b>{format(month[k])}</b>
-                      <span>{metrics[k]}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="month-copy">
-                  {month.highlight ||
-                    "Показники та ключові події з’являться після наповнення звіту."}
-                </p>
-                {month.photos.length > 0 && (
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      setPhoto(0);
-                      showMenu("photo");
-                    }}
-                  >
-                    <ImageIcon size={16} />
-                    Фотографії ({month.photos.length})
-                  </button>
-                )}
-              </>
-            ) : step === 4 ? (
-              <>
-                <h1>
-                  Динаміка<em>.</em>
-                </h1>
-                <p className="period">Вересень — листопад 2026</p>
-                <p className="intro">
-                  Порівняння сесій, учасників і громад за три місяці.
-                </p>
-              </>
+                <ExhibitLinks onSelect={enter} />
+              </div>
             ) : (
-              <>
-                <h1>
-                  Висновки<em>.</em>
-                </h1>
-                <div className="findings">
-                  {[
-                    ["Що показав період", data.conclusions],
-                    ["Наступні кроки", data.nextSteps],
-                  ].map(([title, items]) => (
-                    <section key={String(title)}>
-                      <h2>{title}</h2>
-                      {(items as string[]).length ? (
-                        <ul>
-                          {(items as string[]).map((s, i) => (
-                            <li key={i}>{s}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>Очікує на наповнення</p>
-                      )}
-                    </section>
-                  ))}
-                </div>
-                <button className="secondary" onClick={() => goto(0)}>
-                  <RotateCcw size={15} />
-                  На обкладинку
+              <div className="tour-tools" aria-label="Ракурс залу">
+                <button
+                  aria-pressed={!gallery}
+                  onClick={() => setGallery(false)}
+                >
+                  <DoorOpen size={16} /> Огляд залу
                 </button>
-              </>
+                <button aria-pressed={gallery} onClick={() => setGallery(true)}>
+                  <Images size={16} /> Фотостінка
+                </button>
+              </div>
             )}
           </div>
-          <div className={"figure-wrap " + (step === 4 ? "chart-visible" : "")}>
-            <Relief />
-            {step === 4 && <Chart />}
+        )}
+        {month && (
+          <PhotoWall month={month} onPhoto={openPhoto} onAdd={addPhoto} />
+        )}
+        {!inTour && (
+          <div className="stage-inner">
+            <div className="story" key={step}>
+              <div className="eyebrow">
+                <i />
+                {chart ? "ПОКАЗНИКИ ПЕРІОДУ" : "ПІДСУМКИ ПЕРІОДУ"}
+              </div>
+              {chart ? (
+                <>
+                  <h1>
+                    Динаміка<em>.</em>
+                  </h1>
+                  <p className="period">{period}</p>
+                  <p className="intro">
+                    Порівняння сесій, учасників і громад за чотири місяці.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1>
+                    Висновки<em>.</em>
+                  </h1>
+                  <div className="findings">
+                    {[
+                      ["Що показав період", data.conclusions],
+                      ["Наступні кроки", data.nextSteps],
+                    ].map(([title, items]) => (
+                      <section key={String(title)}>
+                        <h2>{title}</h2>
+                        {(items as string[]).length ? (
+                          <ul>
+                            {(items as string[]).map((s, i) => (
+                              <li key={i}>{s}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>Очікує на наповнення</p>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                  <button className="secondary" onClick={() => goto(0)}>
+                    <RotateCcw size={15} />
+                    На обкладинку
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="figure-wrap">
+              {chart ? (
+                <Chart />
+              ) : (
+                <div className="outlook-visual">
+                  <img src="./assets/exhibition/foyer.webp" alt="" />
+                  <span>
+                    <MapPin size={16} /> Харківська область · {period}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </main>
       <footer>
         <div className="foot-meta">
@@ -373,7 +463,7 @@ export default function App() {
               <ChevronLeft size={19} />
             </button>
             <button
-              disabled={step === 5}
+              disabled={step === chapters.length - 1}
               aria-label="Наступний розділ"
               onClick={() => goto(step + 1)}
             >
@@ -396,7 +486,7 @@ export default function App() {
         </nav>
       </footer>
       <div className="sr-only" role="status" aria-live="polite">
-        {chapters[step].title}, розділ {step + 1} із 6
+        {chapters[step].title}, розділ {step + 1} із {chapters.length}
       </div>
       <Dialog.Root
         open={!!menu}
@@ -466,7 +556,15 @@ export default function App() {
                   повний екран. M — зміст.
                 </p>
                 <div className="setting-group">
-                  <button disabled={!ready} onClick={() => open("edit")}>
+                  <button
+                    disabled={!ready}
+                    onClick={() => {
+                      useDeck.setState({
+                        editMonth: Math.max(0, exhibit ? exhibitIndex : 0),
+                      });
+                      open("edit");
+                    }}
+                  >
                     <Pencil size={16} />
                     Редагувати звіт
                     <ArrowUpRight size={15} />

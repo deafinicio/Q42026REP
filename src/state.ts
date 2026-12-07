@@ -12,6 +12,7 @@ type Menu = "index" | "edit" | "settings" | "studio" | "photo" | null;
 interface State {
   step: number;
   menu: Menu;
+  editMonth: number;
   data: Report;
   source: "published" | "local";
   ready: boolean;
@@ -24,6 +25,7 @@ interface State {
 export const useDeck = create<State>((update) => ({
   step: indexFromHash(location.hash),
   menu: null,
+  editMonth: 0,
   data: emptyReport,
   source: "published",
   ready: false,
@@ -71,7 +73,7 @@ export async function loadReport() {
   useDeck.setState({ data, source: "published", ready: true });
 }
 export async function saveDraft(data: Report) {
-  parseReport(data);
+  data = parseReport(data);
   await set("rasb-autumn-2026", data);
   useDeck.setState({
     data,

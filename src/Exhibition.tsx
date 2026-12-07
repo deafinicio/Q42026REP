@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Camera,
+  ChevronRight,
+  ImagePlus,
+  Images,
+} from "lucide-react";
+import { exhibits, gallerySlots } from "./exhibits";
+import type { ExhibitHit } from "./exhibition-world";
+import type { Month, Photo } from "./report";
+import { useDeck } from "./state";
+const noPhotos: Photo[] = [];
+export function Exhibition({
+  index,
+  gallery,
+  month,
+  onSelect,
+  onPhoto,
+}: {
+  index: number;
+  gallery: boolean;
+  month?: Month;
+  onSelect: (month: number) => void;
+  onPhoto: (index: number) => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [backend, setBackend] = useState("Статичний режим");
+  const { quality, motion, menu } = useDeck();
+  const values = useRef({
+    month: index,
+    gallery,
+    motion,
+    paused: !!menu,
+    photos: month?.photos ?? noPhotos,
+  });
+  values.current = {
+    month: index,
+    gallery,
+    motion,
+    paused: !!menu,
+    photos: month?.photos ?? noPhotos,
+  };
+  const select = useRef(onSelect),
+    photo = useRef(onPhoto);
+  select.current = onSelect;
+  photo.current = onPhoto;
+  useEffect(() => {
+    setBackend("Статичний режим");
+    if (quality === "poster") return;
+    const ctrl = new AbortController();
+    import("./exhibition-renderer")
+      .then(({ openExhibition }) => {
+        if (!ctrl.signal.aborted && canvas.current)
+          void openExhibition(
+            canvas.current,
+            ctrl.signal,
+            () => values.current,
+            setBackend,
+            (hit: ExhibitHit) => {
+              if ("month" in hit) select.current(hit.month);
+              else photo.current(hit.photo);
+            },
+          );
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [quality]);
+  const id = index < 0 ? "foyer" : exhibits[index].id;
+  const live = backend !== "Статичний режим";
+  return (
+    <div
+      className="ex-world"
+      data-renderer={backend}
+      data-exhibit={id}
+      data-view={gallery ? "gallery" : "overview"}
+    >
+      <img
+        className={"ex-poster " + (live ? "ex-conceal" : "")}
+        src={
+          gallery
+            ? "./assets/exhibition/gallery.webp"
+            : "./assets/exhibition/" + id + ".webp"
+        }
+        alt=""
+      />
+      {quality === "auto" && (
+        <canvas
+          ref={canvas}
+          aria-hidden="true"
+          className={"ex-canvas " + (live ? "" : "ex-conceal")}
+        />
+      )}
+      <div className="ex-gradient" />
+      <div className="ex-render-tag">
+        <i />
+        {backend}
+      </div>
+    </div>
+  );
+}
+export function ExhibitLinks({
+  onSelect,
+}: {
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <nav className="ex-links" aria-label="Зали виставки">
+      {exhibits.map((ex, i) => (
+        <button
+          key={ex.id}
+          style={{ "--accent": ex.color } as React.CSSProperties}
+          onClick={() => onSelect(i)}
+          aria-label={"Увійти в зал · " + ex.title}
+        >
+          <span className="ex-number">{ex.code}</span>
+          <span>
+            <b>{ex.title}</b>
+            <small>{ex.theme}</small>
+          </span>
+          <ArrowUpRight size={17} />
+        </button>
+      ))}
+    </nav>
+  );
+}
+export function PhotoWall({
+  month,
+  onPhoto,
+  onAdd,
+}: {
+  month: Month;
+  onPhoto: (index: number) => void;
+  onAdd: () => void;
+}) {
+  const count = month.photos.length;
+  return (
+    <section className="ex-photos" aria-label="Фотогалерея місяця">
+      <header>
+        <h2>
+          <Images size={19} /> Фотогалерея
+        </h2>
+        <button className="ex-add" onClick={onAdd}>
+          <ImagePlus size={17} /> Додати фото
+        </button>
+      </header>
+      <div className="ex-photo-grid">
+        {Array.from({ length: Math.max(gallerySlots, count) }, (_, i) => {
+          const photo = month.photos[i];
+          return (
+            <button
+              key={i}
+              className={photo ? "filled" : "empty"}
+              onClick={() => (photo ? onPhoto(i) : onAdd())}
+              aria-label={
+                photo
+                  ? "Відкрити фото " + (i + 1)
+                  : "Додати фото у рамку " + (i + 1)
+              }
+            >
+              {photo ? (
+                <>
+                  <img src={photo.src} alt="" loading="lazy" />
+                  <span>
+                    {photo.caption || "Фото " + (i + 1)}
+                    <ChevronRight size={16} />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Camera size={23} />
+                  <span>Місце для фото {i + 1}</span>
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

@@ -1,8 +1,8 @@
+import { exhibits } from "./exhibits";
+
 export const chapters = [
   { id: "cover", title: "Обкладинка", code: "00" },
-  { id: "september", title: "Вересень", code: "09" },
-  { id: "october", title: "Жовтень", code: "10" },
-  { id: "november", title: "Листопад", code: "11" },
+  ...exhibits,
   { id: "results", title: "Динаміка", code: "Σ" },
   { id: "outlook", title: "Висновки", code: "→" },
 ] as const;
@@ -18,24 +18,22 @@ export type Month = { id: string; highlight: string; photos: Photo[] } & Record<
   number | null
 >;
 export interface Report {
-  version: 1;
+  version: 2;
   months: Month[];
   conclusions: string[];
   nextSteps: string[];
 }
 export const metricKeys = Object.keys(metrics) as Metric[];
 export const emptyReport: Report = {
-  version: 1,
-  months: chapters
-    .slice(1, 4)
-    .map(({ id }) => ({
-      id,
-      highlight: "",
-      photos: [],
-      sessions: null,
-      participants: null,
-      communities: null,
-    })),
+  version: 2,
+  months: exhibits.map(({ id }) => ({
+    id,
+    highlight: "",
+    photos: [],
+    sessions: null,
+    participants: null,
+    communities: null,
+  })),
   conclusions: [],
   nextSteps: [],
 };
@@ -57,12 +55,24 @@ function photo(value: unknown): value is Photo {
   );
 }
 export function parseReport(raw: unknown): Report {
-  const r = raw as Report | null;
+  const candidate = raw as
+    | (Omit<Report, "version"> & { version: number })
+    | null;
+  const r =
+    candidate?.version === 1 &&
+    Array.isArray(candidate.months) &&
+    candidate.months.length === exhibits.length - 1
+      ? {
+          ...candidate,
+          version: 2,
+          months: [{ ...emptyReport.months[0] }, ...candidate.months],
+        }
+      : candidate;
   if (
     !r ||
-    r.version !== 1 ||
+    r.version !== 2 ||
     !Array.isArray(r.months) ||
-    r.months.length !== 3 ||
+    r.months.length !== exhibits.length ||
     !list(r.conclusions) ||
     !list(r.nextSteps)
   )
@@ -80,7 +90,7 @@ export function parseReport(raw: unknown): Report {
     )
       throw Error("Перевірте дані за місяць «" + chapters[i + 1].title + "».");
   });
-  return r;
+  return r as Report;
 }
 export function indexFromHash(hash: string) {
   return Math.max(

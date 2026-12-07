@@ -42,12 +42,12 @@ const core = files
 await writeFile(
   "dist/sw.js",
   `const KEY='rasb-autumn-${version}',CORE=${JSON.stringify(core)};
-self.addEventListener('install',e=>{e.waitUntil(caches.open(KEY).then(c=>c.addAll(CORE)))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(KEY).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('rasb-autumn-')&&k!==KEY).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
 if(r.method!=='GET'||!u.href.startsWith(self.registration.scope))return;
 e.respondWith((async()=>{const c=await caches.open(KEY);
-if(r.mode==='navigate')return(await c.match('./index.html'))||fetch(r);
+if(r.mode==='navigate'){try{const response=await fetch(r);if(response.ok)return response}catch{}return(await c.match('./index.html'))||Response.error()}
 if(u.pathname.endsWith('/report.json')){try{const response=await fetch(r);if(response.ok){await c.put(r,response.clone());return response}}catch{}}
 const cached=await c.match(r);if(cached)return cached;const response=await fetch(r);if(response.ok)await c.put(r,response.clone());return response})())});`,
 );

@@ -1,13 +1,8 @@
 import PeerEditor from "./PeerEditor";
+import { exhibits } from "./exhibits";
 import { useState, useRef } from "react";
 import { Upload, Save, Trash2, Plus } from "lucide-react";
-import {
-  chapters,
-  metricKeys,
-  metrics,
-  parseReport,
-  type Month,
-} from "./report";
+import { metricKeys, metrics, parseReport, type Month } from "./report";
 import { saveDraft, useDeck } from "./state";
 const asData = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -34,7 +29,7 @@ async function compress(file: File): Promise<Blob> {
 export default function Editor() {
   const base = useDeck((s) => s.data),
     [draft, update] = useState(() => structuredClone(base)),
-    [tab, setTab] = useState(0),
+    [tab, setTab] = useState(() => useDeck.getState().editMonth),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -105,18 +100,16 @@ export default function Editor() {
         оновіть public/report.json у репозиторії.
       </p>
       <div className="tabs">
-        {[...chapters.slice(1, 4).map((c) => c.title), "Висновки"].map(
-          (s, i) => (
-            <button
-              aria-pressed={i === tab}
-              disabled={busy}
-              key={s}
-              onClick={() => setTab(i)}
-            >
-              {s}
-            </button>
-          ),
-        )}
+        {[...exhibits.map((c) => c.title), "Висновки"].map((s, i) => (
+          <button
+            aria-pressed={i === tab}
+            disabled={busy}
+            key={s}
+            onClick={() => setTab(i)}
+          >
+            {s}
+          </button>
+        ))}
       </div>
       {row ? (
         <>
