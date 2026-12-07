@@ -451,8 +451,7 @@ footer {
   font-size: 27px;
   color: var(--mint);
 }
-.metrics span,
-.chart-box small {
+.metrics span {
   font-size: 12px;
   color: var(--muted);
 }
@@ -464,42 +463,11 @@ footer {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.chart-visible .relief {
-  visibility: hidden;
-}
-.chart-box {
-  position: absolute;
-  inset: 50% 0 auto;
-  transform: translateY(-50%);
-  background: #172626;
-  border: 1px solid #3c5750;
-  border-radius: 14px;
-  padding: clamp(17px, 2.5vw, 48px);
-  box-shadow: 0 22px 40px #09131255;
-}
-.select-label,
-.total,
 .settings label {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.select-label {
-  font-weight: 650;
-}
-.select-label span {
-  position: relative;
-}
-.select-label svg {
-  position: absolute;
-  right: 9px;
-  top: 12px;
-  pointer-events: none;
-}
-.select-label select {
-  appearance: none;
-  padding-right: 33px;
 }
 select,
 input,
@@ -513,38 +481,6 @@ textarea {
 }
 select {
   font-size: 13px;
-}
-.bars {
-  display: grid;
-  gap: 16px;
-  margin: 28px 0;
-}
-.bars > div {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 85px minmax(12px, 1fr) auto;
-  gap: 12px;
-  font-size: 13px;
-}
-.track {
-  height: 6px;
-  background: #2b3c36;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.track i {
-  display: block;
-  height: 100%;
-  background: var(--mint);
-}
-.total {
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-}
-.chart-box small {
-  display: block;
-  line-height: 1.5;
 }
 .findings {
   margin: 20px 0;
@@ -931,16 +867,6 @@ select {
   }
   .foot-heading {
     font-size: 8px;
-  }
-  .chart-visible .relief {
-    min-height: 270px;
-  }
-  .chart-box {
-    padding: 17px;
-  }
-  .bars {
-    gap: 10px;
-    margin: 15px 0;
   }
   .findings,
   .month-copy {

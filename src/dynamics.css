@@ -1,0 +1,287 @@
+.results-stage .stage-inner {
+  display: block;
+  width: 100%;
+  max-width: 1350px;
+  min-width: 0;
+  padding-block: clamp(20px, 5vh, 56px);
+}
+
+.dynamics-card {
+  --axis-gutter: 46px;
+  --chart-right: 25px;
+  --month-width: 50px;
+  --chart-cyan: #76dded;
+  padding: clamp(18px, 3vw, 38px);
+  border: 1px solid #315263;
+  border-radius: 20px;
+  color: #e6f2fa;
+  background: radial-gradient(
+    ellipse at 40% 0%,
+    #152e3b 0%,
+    #111f2b 44%,
+    #0d1722 84%
+  );
+  box-shadow:
+    0 20px 56px #080f1870,
+    inset 0 1px #79cbe518;
+}
+
+.dynamics-head,
+.dynamics-summary,
+.dynamics-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dynamics-kicker {
+  margin: 0 0 8px;
+  color: #9ebbcf;
+  font-size: 11px;
+  font-weight: 690;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.dynamics-head h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 39px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.dynamics-period {
+  margin: 8px 0 0;
+  color: #a5b9cb;
+  font-size: 13px;
+}
+
+.dynamics-options {
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  gap: 3px;
+  border: 1px solid #2e4559;
+  border-radius: 9px;
+  background: #0d1721c4;
+}
+
+.dynamics-options button,
+.dynamics-months button {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #aec4d4;
+  font-size: 12px;
+  font-weight: 580;
+  line-height: 1.1;
+}
+
+.dynamics-options button[aria-pressed="true"],
+.dynamics-months button[aria-pressed="true"] {
+  border-color: #4c8aa0;
+  color: #c3f4ff;
+  background: #15313f;
+}
+
+.dynamics-summary {
+  margin-top: clamp(18px, 3.7vh, 35px);
+  align-items: baseline;
+}
+
+.dynamics-summary strong {
+  display: inline-block;
+  margin-right: 12px;
+  font-size: clamp(27px, 3.4vw, 43px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+.dynamics-summary span,
+.dynamics-footer {
+  font-size: 12px;
+  color: #adc1d2;
+}
+
+.dynamics-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.dynamics-legend i {
+  width: 19px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--chart-cyan);
+  box-shadow: 0 0 9px #65e3f76e;
+}
+
+.dynamics-chart {
+  position: relative;
+  height: clamp(190px, 36vh, 440px);
+  margin: clamp(35px, 6vh, 65px) var(--chart-right) 0 var(--axis-gutter);
+}
+
+.dynamics-grid,
+.dynamics-plot,
+.dynamics-plot canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dynamics-grid > div {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #91b4c435;
+}
+
+.dynamics-grid span {
+  position: absolute;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+  color: #a1b9cb;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dynamics-marker {
+  position: absolute;
+  display: block;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+}
+
+.dynamics-marker::after {
+  position: absolute;
+  inset: 6px;
+  border: 2px solid #78e9fa;
+  border-radius: 50%;
+  background: #e0fcff;
+  box-shadow: 0 0 10px #49dafec4;
+  content: "";
+}
+
+.dynamics-marker:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+  inset: 4px;
+  box-shadow:
+    0 0 0 4px #58dfff38,
+    0 0 14px #49dafeba;
+}
+
+.dynamics-marker span {
+  position: absolute;
+  left: 50%;
+  bottom: 27px;
+  transform: translateX(-50%);
+  color: #b9e4ed;
+  font-size: 12px;
+  font-weight: 590;
+  white-space: nowrap;
+}
+
+.dynamics-tooltip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  min-width: 144px;
+  max-width: 176px;
+  padding: 9px 12px;
+  border: 1px solid #39748a;
+  border-radius: 8px;
+  color: #ebf9ff;
+  background: #102230;
+  box-shadow: 0 6px 20px #050c1670;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.dynamics-tooltip span {
+  font-size: 11px;
+}
+.dynamics-tooltip strong {
+  color: #b5f3fb;
+  font-size: 14px;
+}
+
+.dynamics-months {
+  display: flex;
+  justify-content: space-between;
+  margin: 24px max(0px, calc(var(--chart-right) - var(--month-width) / 2)) 19px
+    max(0px, calc(var(--axis-gutter) - var(--month-width) / 2));
+}
+
+.dynamics-months button {
+  min-width: var(--month-width);
+  border-color: #243c50;
+  background: #142535;
+}
+
+.dynamics-months button[data-empty]:not([aria-pressed="true"]) {
+  border-style: dashed;
+  color: #a1b2c2;
+  background: transparent;
+}
+
+.dynamics-footer {
+  align-items: center;
+  padding-top: 11px;
+  border-top: 1px solid #2b4253;
+}
+
+.dynamics-footer p {
+  margin: 0;
+}
+.dynamics-footer button {
+  min-height: 34px;
+  padding: 4px 0 4px 8px;
+  color: #b1e5f2;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .results-stage .stage-inner {
+    padding-inline: 12px;
+  }
+  .dynamics-card {
+    --axis-gutter: 33px;
+    --chart-right: 20px;
+    --month-width: 40px;
+  }
+  .dynamics-head {
+    flex-direction: column;
+  }
+  .dynamics-summary {
+    gap: 4px;
+  }
+  .dynamics-summary strong {
+    display: block;
+  }
+  .dynamics-summary span,
+  .dynamics-footer {
+    font-size: 11px;
+  }
+  .dynamics-grid span {
+    right: calc(100% + 7px);
+    font-size: 9px;
+  }
+  .dynamics-months button {
+    min-height: 33px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}

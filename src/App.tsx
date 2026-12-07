@@ -19,7 +19,6 @@ import {
   Settings2,
   X,
   CalendarDays,
-  ChevronDown,
   BookOpen,
   Box,
   Images,
@@ -30,14 +29,8 @@ import {
   Pencil,
   RotateCcw,
 } from "lucide-react";
-import {
-  chapters,
-  metrics,
-  metricKeys,
-  format,
-  total,
-  type Metric,
-} from "./report";
+import { chapters, metrics, metricKeys, format } from "./report";
+import { DynamicsChart } from "./DynamicsChart";
 import { useDeck, download, resetDraft } from "./state";
 import { Exhibition, ExhibitLinks, PhotoWall } from "./Exhibition";
 import { exhibits, rooms, period } from "./exhibits";
@@ -78,102 +71,6 @@ class StudioBoundary extends Component<
   }
 }
 const pad = (n: number) => String(n).padStart(2, "0");
-function Chart() {
-  const { data } = useDeck(),
-    [key, setKey] = useState<Metric>("sessions"),
-    max = Math.max(1, ...data.months.map((m) => m[key] ?? 0));
-  const scale = 10 ** Math.floor(Math.log10(Math.max(1, max / 4)));
-  const step =
-    ([1, 1.25, 1.5, 2, 2.5, 5, 10].find((mark) => mark * scale >= max / 4) ??
-      10) * scale;
-  const axis = Array.from(
-    { length: 5 },
-    (_, i) => Math.round(i * step * 100) / 100,
-  );
-  const limit = axis.at(-1)!;
-  const reported = data.months.filter((m) => m[key] !== null);
-  return (
-    <section className="chart-box">
-      <label className="select-label">
-        Показник{" "}
-        <span>
-          <select
-            value={key}
-            onChange={(e) => setKey(e.target.value as Metric)}
-          >
-            {metricKeys.map((k) => (
-              <option key={k} value={k}>
-                {metrics[k]}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={15} />
-        </span>
-      </label>
-      <div
-        className="horizontal-chart"
-        role="img"
-        aria-label={
-          metrics[key] +
-          " за місяцями: " +
-          data.months
-            .map(
-              (m, i) =>
-                `${chapters[i + 1].title} ${m[key] === null ? "дані відсутні" : format(m[key])}`,
-            )
-            .join(", ")
-        }
-      >
-        <div className="chart-axis" aria-hidden="true">
-          <span />
-          {
-            <div>
-              {axis.map((value) => (
-                <span key={value}>{value.toLocaleString("uk-UA")}</span>
-              ))}
-            </div>
-          }
-          <span />
-        </div>
-        {data.months.map((m, i) => (
-          <div className="chart-row" key={m.id} aria-hidden="true">
-            <span>{chapters[i + 1].title}</span>
-            <div className="chart-plot">
-              {m[key] === null ? (
-                <span className="chart-no-data">Дані ще не внесено</span>
-              ) : m[key] === 0 ? (
-                <span className="chart-zero" />
-              ) : (
-                <div
-                  className="chart-bar"
-                  style={{ width: `${(m[key]! / limit) * 100}%` }}
-                />
-              )}
-            </div>
-            <b>{format(m[key])}</b>
-          </div>
-        ))}
-      </div>
-      {key !== "communities" && (
-        <div className="total">
-          <span>
-            {reported.length !== data.months.length
-              ? "Підсумок за місяці з даними"
-              : key === "participants"
-                ? "Сума місячних показників"
-                : "Усього за період"}
-          </span>
-          <b>{format(reported.length ? total(reported, key) : null)}</b>
-        </div>
-      )}
-      <small>
-        {key === "communities"
-          ? "Одна громада може повторюватися в різні місяці."
-          : "Пропуск означає, що показник ще не внесено."}
-      </small>
-    </section>
-  );
-}
 export default function App() {
   const {
     step,
@@ -492,65 +389,52 @@ export default function App() {
         {galleryAvailable && (
           <PhotoWall photos={photos} onPhoto={openPhoto} onAdd={addPhoto} />
         )}
-        {!inTour && (
+        {chart && (
+          <div className="stage-inner">
+            <DynamicsChart months={data.months} />
+          </div>
+        )}
+        {!inTour && !chart && (
           <div className="stage-inner">
             <div className="story" key={step}>
               <div className="eyebrow">
-                <i />
-                {chart ? "ПОКАЗНИКИ ПЕРІОДУ" : "ПІДСУМКИ ПЕРІОДУ"}
+                <i /> ПІДСУМКИ ПЕРІОДУ
               </div>
-              {chart ? (
-                <>
-                  <h1>
-                    Динаміка<em>.</em>
-                  </h1>
-                  <p className="period">{period}</p>
-                  <p className="intro">
-                    Порівняння сесій, учасників і громад за звітний період.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h1>
-                    Висновки<em>.</em>
-                  </h1>
-                  <div className="findings">
-                    {[
-                      ["Що показав період", data.conclusions],
-                      ["Наступні кроки", data.nextSteps],
-                    ].map(([title, items]) => (
-                      <section key={String(title)}>
-                        <h2>{title}</h2>
-                        {(items as string[]).length ? (
-                          <ul>
-                            {(items as string[]).map((s, i) => (
-                              <li key={i}>{s}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p>Очікує на наповнення</p>
-                        )}
-                      </section>
-                    ))}
-                  </div>
-                  <button className="secondary" onClick={() => goto(0)}>
-                    <RotateCcw size={15} />
-                    На обкладинку
-                  </button>
-                </>
-              )}
+              <h1>
+                Висновки<em>.</em>
+              </h1>
+              <div className="findings">
+                {(
+                  [
+                    ["Що показав період", data.conclusions],
+                    ["Наступні кроки", data.nextSteps],
+                  ] as const
+                ).map(([title, items]) => (
+                  <section key={title}>
+                    <h2>{title}</h2>
+                    {items.length ? (
+                      <ul>
+                        {items.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>Очікує на наповнення</p>
+                    )}
+                  </section>
+                ))}
+              </div>
+              <button className="secondary" onClick={() => goto(0)}>
+                <RotateCcw size={15} /> На обкладинку
+              </button>
             </div>
             <div className="figure-wrap">
-              {chart ? (
-                <Chart />
-              ) : (
-                <div className="outlook-visual">
-                  <img src="./assets/exhibition/foyer.webp" alt="" />
-                  <span>
-                    <MapPin size={16} /> Харківська область · {period}
-                  </span>
-                </div>
-              )}
+              <div className="outlook-visual">
+                <img src="./assets/exhibition/foyer.webp" alt="" />
+                <span>
+                  <MapPin size={16} /> Харківська область · {period}
+                </span>
+              </div>
             </div>
           </div>
         )}

@@ -31,7 +31,24 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
     .getByRole("dialog")
     .getByRole("button", { name: /Динаміка/ })
     .click();
-  await page.getByRole("combobox").selectOption("communities");
+  await expect(page.getByTestId("dynamics-total")).toHaveText("3 467");
+  const plot = page.getByRole("group", { name: "Учасники за місяцями" });
+  await expect(plot.getByRole("button")).toHaveCount(4);
+  await plot.getByRole("button", { name: /Вересень 2026: 876/ }).click();
+  await expect(page.getByTestId("dynamics-total")).toHaveText("876");
+  await page.getByRole("button", { name: "Сесії", exact: true }).click();
+  await expect(page.getByTestId("dynamics-total")).toHaveText("41");
+  await page.getByRole("button", { name: "Увесь період" }).click();
+  await expect(page.getByTestId("dynamics-total")).toHaveText("167");
+  await page
+    .getByRole("group", { name: "Місяці", exact: true })
+    .getByRole("button", { name: /Грудень/ })
+    .click();
+  await expect(
+    page.getByText("Дані за цей місяць ще не внесено."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Увесь період" }).click();
+  await page.getByRole("button", { name: "Громади", exact: true }).click();
   await expect(page.getByText(/повторюватися/)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("Home");
