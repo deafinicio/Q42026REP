@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "months": [
+    {"id":"september","sessions":null,"participants":null,"communities":null,"highlight":"","photos":[]},
+    {"id":"october","sessions":null,"participants":null,"communities":null,"highlight":"","photos":[]},
+    {"id":"november","sessions":null,"participants":null,"communities":null,"highlight":"","photos":[]}
+  ],
+  "conclusions": [],
+  "nextSteps": []
+}
