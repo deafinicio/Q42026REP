@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 scripts/relief-source.glb
 public/assets/relief.png
+scripts/bake*.png
+scripts/bake*.ktx2
+public/basis/

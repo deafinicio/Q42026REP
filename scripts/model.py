@@ -79,6 +79,33 @@ for level in range(3):
     faces.append(tuple(reversed(range(bot,len(verts)))))
     ob=newmesh('Relief'+str(level+1),verts,faces,shell[level])
     ob.parent=parent
+    uv=ob.data.uv_layers.new(name='BakeUV')
+    for loop in ob.data.loops:
+        v=ob.data.vertices[loop.vertex_index].co
+        uv.data[loop.index].uv=(v.x/4.8+.5,v.y/3.5+.5)
+    # Bake diffuse sky visibility from the surrounding horizon in eight directions.
+    # Store the map in linear space; it is baked only for the fixed terrain.
+    N=128
+    grid=np.arange(N)/(N-1)
+    H=np.array([[hill((x-.5)*4.8,(y-.5)*3.5)*amp for x in grid] for y in grid])
+    Y,X=np.mgrid[:N,:N]
+    visibility=np.zeros_like(H)
+    for direction in range(8):
+        dx,dy=cos(direction*pi/4),sin(direction*pi/4)
+        horizon=np.zeros_like(H)
+        for radius in [2,4,8,12,20,30,45]:
+            ix=np.clip(np.rint(X+dx*radius).astype(int),0,N-1)
+            iy=np.clip(np.rint(Y+dy*radius).astype(int),0,N-1)
+            distance=np.maximum(.01,np.hypot((ix-X)*4.8/(N-1),(iy-Y)*3.5/(N-1)))
+            horizon=np.maximum(horizon,np.arctan((H[iy,ix]-H)/distance))
+        visibility+=np.cos(horizon)**2/8
+    visibility=np.clip(visibility*(1 if level==2 else .81),0,1)
+    image=bpy.data.images.new('Visibility'+str(level+1),width=N,height=N,alpha=True)
+    image.colorspace_settings.name='Non-Color'
+    image.pixels.foreach_set(np.stack([visibility,visibility,visibility,np.ones_like(H)],axis=2).astype('float32').ravel())
+    image.filepath_raw=str(ROOT/'scripts'/('bake'+str(level+1)+'.png'))
+    image.file_format='PNG'
+    image.save()
     for pol in list(ob.data.polygons)[:(ny-1)*(nx-1)]:pol.use_smooth=True
     paths=[]
     for t in np.arange(.012,h.max(),.047 if level==2 else .082):
