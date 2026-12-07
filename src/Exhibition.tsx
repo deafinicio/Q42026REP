@@ -6,7 +6,7 @@ import {
   ImagePlus,
   Images,
 } from "lucide-react";
-import { exhibits, gallerySlots } from "./exhibits";
+import { rooms, gallerySlots } from "./exhibits";
 import type { ExhibitHit } from "./exhibition-world";
 import type { Month, Photo } from "./report";
 import { useDeck } from "./state";
@@ -74,7 +74,7 @@ export function Exhibition({
       .catch(() => {});
     return () => ctrl.abort();
   }, [quality, forceWebGL]);
-  const id = index < 0 ? "foyer" : exhibits[index].id;
+  const id = index < 0 ? "foyer" : rooms[index].id;
   const live = backend !== "Статичний режим";
   return (
     <div
@@ -115,14 +115,14 @@ export function ExhibitLinks({
 }) {
   return (
     <nav className="ex-links" aria-label="Зали виставки">
-      {exhibits.map((ex, i) => (
+      {rooms.map((ex, i) => (
         <button
           key={ex.id}
           style={{ "--accent": ex.color } as React.CSSProperties}
           onClick={() => onSelect(i)}
           aria-label={"Увійти в зал · " + ex.title}
         >
-          <span className="ex-number">{ex.code}</span>
+          {ex.code && <span className="ex-number">{ex.code}</span>}
           <span>
             <b>{ex.title}</b>
             <small>{ex.theme}</small>

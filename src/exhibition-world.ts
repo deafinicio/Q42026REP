@@ -1,13 +1,14 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { exhibits, gallerySlots } from "./exhibits";
+import { rooms as exhibitRooms, gallerySlots } from "./exhibits";
 import outline from "./kharkiv-outline.json";
 import type { Photo } from "./report";
 
 export type ExhibitHit = { month: number } | { photo: number };
 type Material = T.MeshStandardMaterial;
 const spacing = 8.7;
-export const roomX = (i: number) => (i - 1.5) * spacing;
+export const roomX = (i: number) =>
+  (i - (exhibitRooms.length - 1) / 2) * spacing;
 const paint = (
   color: T.ColorRepresentation,
   roughness = 0.63,
@@ -156,20 +157,20 @@ function panel(
   return mesh;
 }
 function sign(i: number) {
-  const ex = exhibits[i];
+  const ex = exhibitRooms[i];
   return art(560, 144, (c) => {
     c.fillStyle = "#15212a";
     c.fillRect(0, 0, 560, 144);
     c.fillStyle = ex.color;
     c.fillRect(20, 32, 4, 80);
     c.font = "600 51px Arial";
-    c.fillText(ex.code, 40, 89);
+    if (ex.code) c.fillText(ex.code, 40, 89);
     c.fillStyle = "#edf6fa";
     c.font = "600 44px Arial";
-    c.fillText(ex.title, 136, 65);
+    c.fillText(ex.title, ex.code ? 136 : 45, 65);
     c.fillStyle = "#a3b3c0";
     c.font = "26px Arial";
-    c.fillText(ex.theme, 138, 109);
+    c.fillText(ex.theme, ex.code ? 138 : 45, 109);
   });
 }
 function frameArt(color: string, index: number) {
@@ -531,10 +532,127 @@ function studio(b: Build, accent: Material) {
     b.box(x, h + 0.009, z + 0.183, 0.25, 0.15, 0.018, accent);
   }
 }
+function publications(b: Build, accent: Material) {
+  plinth(b, 6.18, 4.7, -6.45, accent);
+  const tex = art(960, 530, (c) => {
+    c.fillStyle = "#292139";
+    c.fillRect(0, 0, 960, 530);
+    c.fillStyle = "#d1b8ff";
+    c.font = "bold 46px Arial";
+    c.fillText("НАВЧАЛЬНІ КОМІКСИ", 62, 90);
+    for (let i = 0; i < 3; i++) {
+      const x = 62 + i * 290;
+      c.fillStyle = ["#46556a", "#5e537b", "#64766b"][i];
+      c.fillRect(x, 130, 250, 305);
+      c.fillStyle = "#ddd9ea";
+      c.fillRect(x + 24, 160, 202, 78);
+      c.fillRect(x + 24, 252, 96, 153);
+      c.fillRect(x + 130, 252, 97, 153);
+      c.fillStyle = "#292139";
+      c.font = "600 24px Arial";
+      c.fillText(["Історії", "Діалоги", "Рішення"][i], x + 35, 205);
+    }
+  });
+  b.box(0, 2.46, -8.38, 4.95, 2.84, 0.17, black);
+  panel(b.group, 0, 2.46, -8.288, 4.8, 2.66, tex);
+  table(b, 0, 1.16, -5.98, 3.36, 1.12);
+  for (let i = 0; i < 6; i++)
+    sheets(
+      b,
+      -1.17 + i * 0.48,
+      1.215,
+      -5.94,
+      i % 2 === 0 ? blue : cloth,
+      0.39,
+      0.51,
+    );
+  for (const x of [-1.24, 0, 1.24]) chair(b, x, -4.98, blue);
+}
+function setup(b: Build, accent: Material) {
+  plinth(b, 6.1, 5.2, -6.45, accent);
+  table(b, 0.13, 1.19, -7.54, 2.95, 0.94);
+  for (const [x, z, h] of [
+    [-1.33, -5.19, 1.82],
+    [1.42, -6.52, 2.15],
+    [2.12, -5.1, 1.67],
+  ]) {
+    tripod(b, x, z, h);
+    b.box(x, h, z, 0.42, 0.24, 0.35, black);
+    b.ball(x, h, z + 0.18, 0.11, 0.11, 0.07, glass);
+  }
+  for (const [x, z] of [
+    [-1.8, -6.08],
+    [0.83, -5.36],
+    [1.44, -5.86],
+  ]) {
+    b.box(x, 0.56, z, 0.72, 0.58, 0.51, blue);
+    b.box(x, 0.8, z, 0.742, 0.073, 0.53, steel);
+    b.box(x, 0.64, z + 0.26, 0.18, 0.07, 0.034, black);
+  }
+  b.box(0.1, 3, -8.51, 4.83, 1.21, 0.16, black);
+  panel(
+    b.group,
+    0.1,
+    3,
+    -8.424,
+    4.7,
+    1.12,
+    art(960, 228, (c) => {
+      c.fillStyle = "#24352f";
+      c.fillRect(0, 0, 960, 228);
+      c.fillStyle = "#dcf2ad";
+      c.font = "bold 66px Arial";
+      c.textAlign = "center";
+      c.fillText("ЗАПУСК ЦОП", 480, 136);
+    }),
+  );
+}
+function virtualReality(b: Build, accent: Material, scene: T.Scene) {
+  plinth(b, 6.1, 5.16, -6.4, accent);
+  b.box(0.14, 2.57, -8.5, 4.84, 2.86, 0.14, black);
+  const placeholder = art(960, 540, (c) => {
+    c.fillStyle = "#272536";
+    c.fillRect(0, 0, 960, 540);
+    c.fillStyle = "#ffd4c3";
+    c.font = "bold 66px Arial";
+    c.textAlign = "center";
+    c.fillText("ВІРТУАЛЬНИЙ МАРШРУТ", 480, 265);
+  });
+  const screen = panel(b.group, 0.14, 2.57, -8.426, 4.69, 2.64, placeholder);
+  new T.TextureLoader()
+    .loadAsync("./assets/exhibition/vr-route.webp")
+    .then((texture) => {
+      if (screen.userData.disposed) {
+        texture.dispose();
+        return;
+      }
+      placeholder.dispose();
+      texture.colorSpace = T.SRGBColorSpace;
+      screen.material.map = texture;
+      screen.material.needsUpdate = true;
+      scene.userData.invalidate = true;
+    })
+    .catch(() => {});
+  b.box(0, 0.87, -5.46, 1.85, 1.23, 1.16, graphite);
+  b.box(0, 1.5, -5.46, 1.93, 0.09, 1.24, steel);
+  b.ball(0, 1.85, -5.51, 0.73, 0.3, 0.43, white);
+  b.ball(0, 1.85, -5.24, 0.68, 0.23, 0.29, black);
+  b.ball(0, 1.85, -5.06, 0.58, 0.18, 0.11, glass);
+  b.box(0, 1.92, -5.88, 1.08, 0.08, 0.72, black);
+  for (const side of [-1, 1]) {
+    b.joint(
+      [side * 1.02, 1.54, -5.3],
+      [side * 1.09, 1.91, -5.58],
+      0.105,
+      white,
+    );
+    b.ball(side * 1.1, 1.92, -5.59, 0.16, 0.1, 0.13, black);
+  }
+}
 export function makeWorld() {
   const scene = new T.Scene();
   scene.background = new T.Color(air);
-  scene.fog = new T.FogExp2(air, 0.03);
+  scene.fog = new T.FogExp2(air, 0.014);
   const ambient = new T.HemisphereLight("#dceaff", "#435057", 1.67);
   const key = new T.DirectionalLight("#d0ebff", 1.65);
   key.position.set(-7, 13, 10);
@@ -542,17 +660,26 @@ export function makeWorld() {
   back.position.set(9, 8, -14);
   scene.add(ambient, key, back);
   const foyer = new Build();
-  floorDetail(foyer, 40, 20, 40, neutralGlow);
-  foyer.box(0, 5.07, 7.4, 37, 0.23, 16, wall);
-  foyer.box(-18.18, 2.5, 8, 0.48, 5, 18, wall);
-  foyer.box(18.18, 2.5, 8, 0.48, 5, 18, wall);
-  foyer.box(0, 4.59, 0.08, 37, 0.9, 0.56, wall);
-  for (const x of [-17.8, -8.7, 0, 8.7, 17.8])
-    foyer.box(x, 2.41, 0.06, 1.15, 4.85, 0.72, wall);
-  for (let i = 0; i < 7; i++)
-    foyer.box(0, 4.93, 2.25 + i * 2.25, 37, 0.1, 0.075, graphite);
-  foyer.box(0, 4.85, 3.4, 34, 0.04, 0.052, neutralGlow);
-  foyer.box(0, 0.012, 3.1, 35, 0.015, 0.046, neutralGlow);
+  const width = exhibitRooms.length * spacing + 1.3;
+  floorDetail(foyer, width, 36, 72, neutralGlow);
+  foyer.box(0, 5.07, 12.4, width, 0.23, 26, wall);
+  for (const side of [-1, 1])
+    foyer.box((side * width) / 2, 2.5, 13, 0.48, 5, 27, wall);
+  foyer.box(0, 4.59, 0.08, width, 0.9, 0.56, wall);
+  for (let i = 0; i <= exhibitRooms.length; i++)
+    foyer.box(
+      (i - exhibitRooms.length / 2) * spacing,
+      2.41,
+      0.06,
+      1.15,
+      4.85,
+      0.72,
+      wall,
+    );
+  for (let i = 0; i < 10; i++)
+    foyer.box(0, 4.93, 2.25 + i * 2.25, width, 0.1, 0.075, graphite);
+  foyer.box(0, 4.85, 3.4, width - 1.5, 0.04, 0.052, neutralGlow);
+  foyer.box(0, 0.012, 3.1, width - 1.5, 0.015, 0.046, neutralGlow);
   const shadow = art(128, 128, (c) => {
     const glow = c.createRadialGradient(64, 64, 6, 64, 64, 63);
     glow.addColorStop(0, "#05090cc8");
@@ -585,7 +712,7 @@ export function makeWorld() {
     g.add(mesh);
   };
   const hits: T.Mesh[] = [];
-  const rooms = exhibits.map((ex, i) => {
+  const rooms = exhibitRooms.map((ex, i) => {
     const x = roomX(i),
       accent = lightMaterial(ex.color, 0.77);
     for (const a of [-3.5, 3.5]) {
@@ -623,7 +750,16 @@ export function makeWorld() {
       b.box(4.168, 2.54, -0.35 - j * 1.04, 0.075, 5.06, 0.055, graphite);
     }
     b.box(0, 4.48, -10.58, 7.94, 0.034, 0.043, accent);
-    [classroom, outreach, geography, studio][i](b, accent);
+    [
+      classroom,
+      outreach,
+      classroom,
+      publications,
+      setup,
+      geography,
+      studio,
+      virtualReality,
+    ][i](b, accent, scene);
     shade(b.group, 0, 0.013, -6.48, 8.0, 6.8);
     shade(
       b.group,
@@ -633,7 +769,7 @@ export function makeWorld() {
       5.6,
       3.6,
     );
-    if (i === 3) {
+    if (i === 6) {
       shade(b.group, -1.12, 0.262, -4.78, 1.9, 1.42);
       shade(b.group, 1.9, 0.262, -5.3, 1.9, 1.42);
     }
@@ -699,6 +835,7 @@ export function makeWorld() {
     shadow.dispose();
     scene.traverse((o) => {
       if (o instanceof T.Mesh) {
+        o.userData.disposed = true;
         o.geometry.dispose();
         if (o.material instanceof T.MeshBasicMaterial) {
           o.material.map?.dispose();

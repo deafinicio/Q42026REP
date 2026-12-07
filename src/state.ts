@@ -8,9 +8,11 @@ import {
   parseReport,
   type Report,
 } from "./report";
-type Menu = "index" | "edit" | "settings" | "studio" | "photo" | null;
+import { hashCue, type Cue } from "./tour";
+type Menu = "index" | "edit" | "settings" | "studio" | null;
 interface State {
   step: number;
+  cue: Cue;
   menu: Menu;
   editMonth: number;
   data: Report;
@@ -19,11 +21,12 @@ interface State {
   message: string;
   motion: boolean;
   quality: "auto" | "poster";
-  goto: (i: number) => void;
+  goto: (i: number, cue?: Cue) => void;
   open: (m: Menu) => void;
 }
 export const useDeck = create<State>((update) => ({
   step: indexFromHash(location.hash),
+  cue: hashCue(location.hash),
   menu: null,
   editMonth: 0,
   data: emptyReport,
@@ -32,18 +35,23 @@ export const useDeck = create<State>((update) => ({
   message: "",
   motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
   quality: "auto",
-  goto(i) {
+  goto(i, cue = "overview") {
     const step = advance(0, i);
-    if (location.hash !== "#" + chapters[step].id)
-      location.hash = chapters[step].id;
-    update({ step, menu: null });
+    const hash =
+      "#" + chapters[step].id + (cue === "overview" ? "" : "/" + cue);
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    update({ step, cue, menu: null });
   },
   open(menu) {
     update({ menu });
   },
 }));
 window.addEventListener("hashchange", () =>
-  useDeck.setState({ step: indexFromHash(location.hash), menu: null }),
+  useDeck.setState({
+    step: indexFromHash(location.hash),
+    cue: hashCue(location.hash),
+    menu: null,
+  }),
 );
 export async function loadReport() {
   let data: Report;
@@ -61,7 +69,7 @@ export async function loadReport() {
     const draft = await get("rasb-autumn-2026");
     if (draft) {
       useDeck.setState({
-        data: parseReport(draft),
+        data: mergeDraft(draft, data),
         source: "local",
         ready: true,
       });
@@ -71,6 +79,23 @@ export async function loadReport() {
     useDeck.setState({ message: "Локальну версію не вдалося відкрити." });
   }
   useDeck.setState({ data, source: "published", ready: true });
+}
+function mergeDraft(raw: { version?: number }, published: Report): Report {
+  const draft = parseReport(raw);
+  if (raw.version === 3) return draft;
+  return {
+    ...draft,
+    months: draft.months.map((m, i) => {
+      const baseline = published.months[i];
+      return {
+        ...m,
+        sessions: m.sessions ?? baseline.sessions,
+        participants: m.participants ?? baseline.participants,
+        communities: m.communities ?? baseline.communities,
+        highlight: m.highlight || baseline.highlight,
+      };
+    }),
+  };
 }
 export async function saveDraft(data: Report) {
   data = parseReport(data);

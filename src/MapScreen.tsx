@@ -1,0 +1,74 @@
+import { useEffect, useRef } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
+
+const mapUrl = "https://deafinicio.github.io/mine-risk-map/";
+const dashboardUrl = mapUrl + "dashboard.html";
+
+export function MapScreen({
+  view,
+  onKey,
+  onBack,
+  onNext,
+  onClose,
+}: {
+  view: "map" | "dashboard";
+  onKey: (event: KeyboardEvent) => void;
+  onBack: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const toolbar = useRef<HTMLButtonElement>(null);
+  const key = useRef(onKey);
+  key.current = onKey;
+  const url = view === "map" ? mapUrl : dashboardUrl;
+  const title = view === "map" ? "Мапа сесій" : "Дашборд мапи";
+  useEffect(() => {
+    const iframe = frame.current!;
+    let linked: Window | null = null;
+    const listener = (event: KeyboardEvent) => key.current(event);
+    const detach = () => {
+      try {
+        linked?.removeEventListener("keydown", listener, true);
+      } catch {}
+      linked = null;
+    };
+    const load = () => {
+      detach();
+      try {
+        linked = iframe.contentWindow;
+        linked?.addEventListener("keydown", listener, true);
+      } catch {
+        linked = null;
+      }
+      toolbar.current?.focus({ preventScroll: true });
+    };
+    iframe.addEventListener("load", load);
+    toolbar.current?.focus({ preventScroll: true });
+    return () => {
+      iframe.removeEventListener("load", load);
+      detach();
+    };
+  }, [view]);
+  return (
+    <section className="map-screen" role="region" aria-label={title}>
+      <header className="map-controls">
+        <button onClick={onClose} aria-label="Повернутися до залу мапи">
+          <X size={18} />
+        </button>
+        <h1>{title}</h1>
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <span>Відкрити окремо</span>
+          <ArrowUpRight size={16} />
+        </a>
+        <button onClick={onBack} aria-label="Попередній крок мапи">
+          <ArrowLeft size={17} />
+        </button>
+        <button ref={toolbar} onClick={onNext} aria-label="Наступний крок мапи">
+          <ArrowRight size={17} />
+        </button>
+      </header>
+      <iframe ref={frame} title={title} src={url} allow="fullscreen" />
+    </section>
+  );
+}

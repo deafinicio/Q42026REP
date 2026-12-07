@@ -27,7 +27,7 @@ function read(doc: Y.Doc, base: Report) {
     else {
       const [idx, key] = k.split(".");
       if (
-        !/^[0-3]$/.test(idx) ||
+        !/^[0-4]$/.test(idx) ||
         ![
           "id",
           "photos",

@@ -40,7 +40,9 @@ import {
 } from "./report";
 import { useDeck, download, resetDraft } from "./state";
 import { Exhibition, ExhibitLinks, PhotoWall } from "./Exhibition";
-import { exhibits, period } from "./exhibits";
+import { rooms, period } from "./exhibits";
+import { MapScreen } from "./MapScreen";
+import { nextPosition, normalizeCue, photoIndex } from "./tour";
 const Editor = lazy(() => import("./Editor"));
 const Studio = lazy(() => import("./Studio"));
 const titles = {
@@ -74,6 +76,7 @@ function Chart() {
   const { data } = useDeck(),
     [key, setKey] = useState<Metric>("sessions"),
     max = Math.max(1, ...data.months.map((m) => m[key] ?? 0));
+  const reported = data.months.filter((m) => m[key] !== null);
   return (
     <section className="chart-box">
       <label className="select-label">
@@ -106,11 +109,13 @@ function Chart() {
       {key !== "communities" && (
         <div className="total">
           <span>
-            {key === "participants"
-              ? "Сума місячних показників"
-              : "Усього за період"}
+            {reported.length !== data.months.length
+              ? "Підсумок за місяці з даними"
+              : key === "participants"
+                ? "Сума місячних показників"
+                : "Усього за період"}
           </span>
-          <b>{format(total(data.months, key))}</b>
+          <b>{format(reported.length ? total(reported, key) : null)}</b>
         </div>
       )}
       <small>
@@ -124,6 +129,7 @@ function Chart() {
 export default function App() {
   const {
     step,
+    cue: rawCue,
     goto,
     data,
     open,
@@ -134,14 +140,24 @@ export default function App() {
     message,
     ready,
   } = useDeck();
-  const [photo, setPhoto] = useState(0),
-    [gallery, setGallery] = useState(false),
-    [full, setFull] = useState(false);
+  const [full, setFull] = useState(false);
   const down = useRef<{ x: number; y: number } | null>(null),
     returnFocus = useRef<HTMLElement | null>(null);
   const exhibitIndex = step - 1;
-  const exhibit = exhibits[exhibitIndex];
-  const month = exhibit ? data.months[exhibitIndex] : undefined;
+  const exhibit = rooms[exhibitIndex];
+  const month = data.months[exhibitIndex];
+  const cue = normalizeCue(step, rawCue, data);
+  const gallery = cue === "wall" || photoIndex(cue) >= 0;
+  const photo = photoIndex(cue);
+  const photoItem = month?.photos[photo];
+  const mapScreen = cue === "map" || cue === "dashboard" ? cue : null;
+  const mapRoom = exhibit?.id === "map",
+    studioRoom = exhibit?.id === "studio",
+    vrRoom = exhibit?.id === "vr";
+  function move(delta: 1 | -1) {
+    const pos = nextPosition({ step, cue }, delta, data);
+    goto(pos.step, pos.cue);
+  }
   const chart = chapters[step].id === "results";
   const cover = step === 0;
   const inTour = cover || !!exhibit;
@@ -158,12 +174,12 @@ export default function App() {
       addPhoto();
       return;
     }
-    setPhoto(index);
-    showMenu("photo");
+    returnFocus.current = document.activeElement as HTMLElement;
+    goto(step, `photo-${index + 1}`);
   }
   useEffect(() => {
-    setGallery(false);
-  }, [step]);
+    if (cue === "overview" || cue === "wall") window.scrollTo(0, 0);
+  }, [step, cue]);
   function showMenu(m: NonNullable<typeof menu>) {
     returnFocus.current = document.activeElement as HTMLElement;
     open(m);
@@ -186,64 +202,48 @@ export default function App() {
     const t = setTimeout(() => useDeck.setState({ message: "" }), 5200);
     return () => clearTimeout(t);
   }, [message]);
+  function handleKey(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || menu) return;
+    const element = e.target as HTMLElement | null;
+    if (
+      /INPUT|TEXTAREA|SELECT/.test(element?.tagName ?? "") ||
+      element?.isContentEditable
+    )
+      return;
+    if (e.key === "Escape" && (gallery || mapScreen)) {
+      if (!photoItem) goto(step);
+      return;
+    }
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      goto(e.key === "Home" ? 0 : chapters.length - 1);
+    } else if (
+      [
+        "ArrowRight",
+        "ArrowDown",
+        "PageDown",
+        " ",
+        "ArrowLeft",
+        "ArrowUp",
+        "PageUp",
+      ].includes(e.key)
+    ) {
+      if (e.key === " " && /BUTTON|A/.test(element?.tagName ?? "")) return;
+      e.preventDefault();
+      if (mapScreen) e.stopPropagation();
+      move(["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) ? -1 : 1);
+    } else if (e.key.toLowerCase() === "f") void fullscreen();
+    else if (e.key.toLowerCase() === "m") showMenu("index");
+  }
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-      const el = e.target as HTMLElement;
-      if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable)
-        return;
-      if (menu === "photo" && month) {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          setPhoto((i) =>
-            Math.max(
-              0,
-              Math.min(
-                month.photos.length - 1,
-                i + (e.key === "ArrowRight" ? 1 : -1),
-              ),
-            ),
-          );
-        }
-        return;
-      }
-      if (menu) return;
-      if (e.key === "Escape" && gallery) {
-        setGallery(false);
-        return;
-      }
-      if (
-        [
-          "ArrowRight",
-          "ArrowDown",
-          "PageDown",
-          " ",
-          "ArrowLeft",
-          "ArrowUp",
-          "PageUp",
-          "Home",
-          "End",
-        ].includes(e.key)
-      ) {
-        if (e.key === " " && el.tagName === "BUTTON") return;
-        e.preventDefault();
-        if (e.key === "Home") goto(0);
-        else if (e.key === "End") goto(chapters.length - 1);
-        else
-          goto(
-            step +
-              (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) ? -1 : 1),
-          );
-      } else if (e.key.toLowerCase() === "f") void fullscreen();
-      else if (e.key.toLowerCase() === "m") showMenu("index");
-    };
+    // Radix also handles Escape in the photo dialog, where it restores the wall.
+    const key = (e: KeyboardEvent) => handleKey(e);
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [step, menu, goto, open, gallery, month]);
-  const photoItem = month?.photos[photo];
+  }, [step, cue, menu, data, mapScreen]);
   return (
     <div className={"app " + (motion ? "" : "still")}>
-      <header className="mast">
+      <header className="mast" inert={!!mapScreen}>
         <div className="brand">
           <img src="./mark.svg" alt="" width="39" height="39" />
           <span>RASB</span>
@@ -273,6 +273,7 @@ export default function App() {
         </div>
       </header>
       <main
+        inert={!!mapScreen}
         className={
           "stage step-" + step + (inTour ? " tour-stage" : " summary-stage")
         }
@@ -291,7 +292,7 @@ export default function App() {
             dy = e.changedTouches[0].clientY - down.current.y;
           down.current = null;
           if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6)
-            goto(step + (dx < 0 ? 1 : -1));
+            move(dx < 0 ? 1 : -1);
         }}
       >
         {inTour && (
@@ -331,7 +332,13 @@ export default function App() {
                   <ArrowLeft size={16} /> До входу
                 </button>
                 <p className="room-date">
-                  {exhibit.title} · {exhibit.code} / 2026
+                  {month
+                    ? exhibit.title + " · " + exhibit.code + " / 2026"
+                    : mapRoom
+                      ? "Харківська область"
+                      : studioRoom
+                        ? "Запуск · грудень 2026"
+                        : "Початок використання · 2027"}
                 </p>
                 <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
                 {gallery ? (
@@ -342,16 +349,56 @@ export default function App() {
                 ) : (
                   <>
                     <p className="room-description">{exhibit.description}</p>
-                    <div className="room-metrics">
-                      {metricKeys.map((k) => (
-                        <div key={k}>
-                          <b>{format(month![k])}</b>
-                          <span>{metrics[k]}</span>
+                    {month && (
+                      <>
+                        <div className="room-metrics">
+                          {metricKeys.map((k) => (
+                            <div key={k}>
+                              <b>{format(month[k])}</b>
+                              <span>{metrics[k]}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    {month!.highlight && (
-                      <p className="room-highlight">{month!.highlight}</p>
+                        {month.sessions === null && (
+                          <p className="metric-note">
+                            Звітні дані ще не внесено.
+                          </p>
+                        )}
+                        {month.highlight && (
+                          <section className="room-events">
+                            <h2>Ключові події</h2>
+                            <ul>
+                              {month.highlight
+                                .split("\n")
+                                .filter(Boolean)
+                                .map((line, i) => (
+                                  <li key={i}>{line}</li>
+                                ))}
+                            </ul>
+                          </section>
+                        )}
+                      </>
+                    )}
+                    {mapRoom && (
+                      <button
+                        className="primary"
+                        onClick={() => goto(step, "map")}
+                      >
+                        <MapPin size={17} /> Відкрити мапу
+                      </button>
+                    )}
+                    {studioRoom && (
+                      <ul className="feature-list">
+                        <li>Навчальні відео та короткі ролики</li>
+                        <li>Інтерв’ю з фахівцями</li>
+                        <li>Онлайн-сесії з мінної небезпеки</li>
+                      </ul>
+                    )}
+                    {vrRoom && (
+                      <ul className="feature-list">
+                        <li>Для підлітків, молоді й дорослих</li>
+                        <li>Заплановано на початок 2027 року</li>
+                      </ul>
                     )}
                   </>
                 )}
@@ -364,19 +411,19 @@ export default function App() {
                 </button>
                 <ExhibitLinks onSelect={enter} />
               </div>
-            ) : (
+            ) : month ? (
               <div className="tour-tools" aria-label="Ракурс залу">
-                <button
-                  aria-pressed={!gallery}
-                  onClick={() => setGallery(false)}
-                >
+                <button aria-pressed={!gallery} onClick={() => goto(step)}>
                   <DoorOpen size={16} /> Огляд залу
                 </button>
-                <button aria-pressed={gallery} onClick={() => setGallery(true)}>
+                <button
+                  aria-pressed={gallery}
+                  onClick={() => goto(step, "wall")}
+                >
                   <Images size={16} /> Фотостінка
                 </button>
               </div>
-            )}
+            ) : null}
           </div>
         )}
         {month && (
@@ -396,7 +443,7 @@ export default function App() {
                   </h1>
                   <p className="period">{period}</p>
                   <p className="intro">
-                    Порівняння сесій, учасників і громад за чотири місяці.
+                    Порівняння сесій, учасників і громад за звітний період.
                   </p>
                 </>
               ) : (
@@ -445,7 +492,7 @@ export default function App() {
           </div>
         )}
       </main>
-      <footer>
+      <footer inert={!!mapScreen}>
         <div className="foot-meta">
           <span className="foot-heading">
             <BookOpen size={14} />
@@ -458,14 +505,14 @@ export default function App() {
             <button
               disabled={step === 0}
               aria-label="Попередній розділ"
-              onClick={() => goto(step - 1)}
+              onClick={() => move(-1)}
             >
               <ChevronLeft size={19} />
             </button>
             <button
               disabled={step === chapters.length - 1}
               aria-label="Наступний розділ"
-              onClick={() => goto(step + 1)}
+              onClick={() => move(1)}
             >
               <ChevronRight size={19} />
             </button>
@@ -488,16 +535,28 @@ export default function App() {
       <div className="sr-only" role="status" aria-live="polite">
         {chapters[step].title}, розділ {step + 1} із {chapters.length}
       </div>
+      {mapScreen && (
+        <MapScreen
+          view={mapScreen}
+          onKey={handleKey}
+          onBack={() => move(-1)}
+          onNext={() => move(1)}
+          onClose={() => goto(step)}
+        />
+      )}
       <Dialog.Root
-        open={!!menu}
+        open={!!menu || !!photoItem}
         onOpenChange={(v) => {
-          if (!v) open(null);
+          if (!v) {
+            if (photoItem && !menu) goto(step, "wall");
+            else open(null);
+          }
         }}
       >
         <Dialog.Portal>
           <Dialog.Overlay className="overlay" />
           <Dialog.Content
-            className={"dialog dialog-" + menu}
+            className={"dialog dialog-" + (menu ?? "photo")}
             aria-describedby={undefined}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
@@ -505,7 +564,15 @@ export default function App() {
             }}
           >
             <div className="dialog-head">
-              <Dialog.Title>{menu && titles[menu]}</Dialog.Title>
+              <Dialog.Title>
+                {menu
+                  ? titles[menu]
+                  : chapters[step].title +
+                    " · фото " +
+                    (photo + 1) +
+                    " / " +
+                    month?.photos.length}
+              </Dialog.Title>
               <Dialog.Close aria-label="Закрити">
                 <X size={20} />
               </Dialog.Close>
@@ -560,7 +627,7 @@ export default function App() {
                     disabled={!ready}
                     onClick={() => {
                       useDeck.setState({
-                        editMonth: Math.max(0, exhibit ? exhibitIndex : 0),
+                        editMonth: month ? exhibitIndex : 0,
                       });
                       open("edit");
                     }}
@@ -621,7 +688,7 @@ export default function App() {
                 </Suspense>
               </StudioBoundary>
             )}
-            {menu === "photo" && photoItem && (
+            {!menu && photoItem && (
               <div className="photo-show">
                 <img
                   src={photoItem.src}
@@ -629,19 +696,11 @@ export default function App() {
                 />
                 <p>{photoItem.caption}</p>
                 <div>
-                  <button
-                    aria-label="Попереднє фото"
-                    disabled={photo === 0}
-                    onClick={() => setPhoto(photo - 1)}
-                  >
+                  <button aria-label="Попереднє фото" onClick={() => move(-1)}>
                     <ArrowLeft />
                   </button>
                   {photo + 1} / {month!.photos.length}
-                  <button
-                    aria-label="Наступне фото"
-                    disabled={photo === month!.photos.length - 1}
-                    onClick={() => setPhoto(photo + 1)}
-                  >
+                  <button aria-label="Наступне фото" onClick={() => move(1)}>
                     <ArrowRight />
                   </button>
                 </div>

@@ -1,8 +1,8 @@
-import { exhibits } from "./exhibits";
+import { exhibits, rooms } from "./exhibits";
 
 export const chapters = [
   { id: "cover", title: "Обкладинка", code: "00" },
-  ...exhibits,
+  ...rooms,
   { id: "results", title: "Динаміка", code: "Σ" },
   { id: "outlook", title: "Висновки", code: "→" },
 ] as const;
@@ -18,14 +18,14 @@ export type Month = { id: string; highlight: string; photos: Photo[] } & Record<
   number | null
 >;
 export interface Report {
-  version: 2;
+  version: 3;
   months: Month[];
   conclusions: string[];
   nextSteps: string[];
 }
 export const metricKeys = Object.keys(metrics) as Metric[];
 export const emptyReport: Report = {
-  version: 2,
+  version: 3,
   months: exhibits.map(({ id }) => ({
     id,
     highlight: "",
@@ -58,19 +58,30 @@ export function parseReport(raw: unknown): Report {
   const candidate = raw as
     | (Omit<Report, "version"> & { version: number })
     | null;
-  const r =
-    candidate?.version === 1 &&
-    Array.isArray(candidate.months) &&
-    candidate.months.length === exhibits.length - 1
-      ? {
-          ...candidate,
-          version: 2,
-          months: [{ ...emptyReport.months[0] }, ...candidate.months],
-        }
-      : candidate;
+  let r = candidate;
+  if (candidate && Array.isArray(candidate.months)) {
+    const months = candidate.months;
+    if (candidate.version === 1 && months.length === 3) {
+      r = {
+        ...candidate,
+        version: 3,
+        months: [
+          { ...emptyReport.months[0] },
+          ...months,
+          { ...emptyReport.months[4] },
+        ],
+      };
+    } else if (candidate.version === 2 && months.length === 4) {
+      r = {
+        ...candidate,
+        version: 3,
+        months: [...months, { ...emptyReport.months[4] }],
+      };
+    }
+  }
   if (
     !r ||
-    r.version !== 2 ||
+    r.version !== 3 ||
     !Array.isArray(r.months) ||
     r.months.length !== exhibits.length ||
     !list(r.conclusions) ||
@@ -95,7 +106,7 @@ export function parseReport(raw: unknown): Report {
 export function indexFromHash(hash: string) {
   return Math.max(
     0,
-    chapters.findIndex((s) => s.id === hash.replace(/^#\/?/, "")),
+    chapters.findIndex((s) => s.id === hash.replace(/^#\/?/, "").split("/")[0]),
   );
 }
 export function advance(step: number, delta: number) {

@@ -1,36 +1,44 @@
 {
-  "version": 2,
+  "version": 3,
   "months": [
     {
       "id": "august",
-      "sessions": null,
-      "participants": null,
-      "communities": null,
-      "highlight": "",
+      "sessions": 37,
+      "participants": 830,
+      "communities": 3,
+      "highlight": "Взяли участь у Regional Summer Camp 2026.",
       "photos": []
     },
     {
       "id": "september",
-      "sessions": null,
-      "participants": null,
-      "communities": null,
-      "highlight": "",
+      "sessions": 41,
+      "participants": 876,
+      "communities": 3,
+      "highlight": "У Берестинській громаді провели три сесії в закладі освіти й охопили 63 учнів.",
       "photos": []
     },
     {
       "id": "october",
-      "sessions": null,
-      "participants": null,
-      "communities": null,
-      "highlight": "",
+      "sessions": 41,
+      "participants": 842,
+      "communities": 3,
+      "highlight": "Нові інструктори пройшли навчання.\nРозпочали процедуру закупівлі обладнання для Цифрового освітнього простору.",
       "photos": []
     },
     {
       "id": "november",
+      "sessions": 48,
+      "participants": 919,
+      "communities": 3,
+      "highlight": "Отримали комікси з мінної небезпеки, які наш відділ розробив на рівні Національного комітету ТЧХУ.\nВзяли участь у щорічній національній звітній зустрічі у Львові, де визначали стратегію розвитку напряму на 2027 рік.",
+      "photos": []
+    },
+    {
+      "id": "december",
       "sessions": null,
       "participants": null,
       "communities": null,
-      "highlight": "",
+      "highlight": "Облаштували й запустили Цифровий освітній простір.",
       "photos": []
     }
   ],

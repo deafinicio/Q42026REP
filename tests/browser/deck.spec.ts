@@ -8,6 +8,8 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.getByRole("button", { name: "Розпочати перегляд" }).click();
   await expect(page).toHaveURL(/#august$/);
   await page.keyboard.press("PageDown");
+  await expect(page).toHaveURL(/#august\/wall$/);
+  await page.keyboard.press("PageDown");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Робота з громадами",
   );
@@ -78,7 +80,7 @@ test("baked scene is visually stable across navigation", async ({ page }) => {
     scale: "css",
   });
 });
-test("four entrances and photo walls work before and after a photo is added", async ({
+test("five monthly entrances and photo walls work before and after a photo is added", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -86,8 +88,9 @@ test("four entrances and photo walls work before and after a photo is added", as
   for (const [title, id, theme] of [
     ["Серпень", "august", "Безпечна поведінка"],
     ["Вересень", "september", "Робота з громадами"],
-    ["Жовтень", "october", "Географія роботи"],
-    ["Листопад", "november", "Цифровий освітній простір"],
+    ["Жовтень", "october", "Підготовка команди"],
+    ["Листопад", "november", "Навчальні матеріали й стратегія"],
+    ["Грудень", "december", "Запуск ЦОП"],
   ]) {
     await page
       .getByRole("button", { name: "Увійти в зал · " + title, exact: true })
@@ -130,6 +133,85 @@ test("four entrances and photo walls work before and after a photo is added", as
   await page.getByRole("button", { name: "Відкрити фото 1" }).click();
   await expect(
     page.getByRole("dialog").getByRole("img", { name: "Тестове фото" }),
+  ).toBeVisible();
+});
+test("clicker advances through all photos then the live map, dashboard, studio and VR", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/report.json", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.months[4].photos = Array.from({ length: 4 }, (_, i) => ({
+      src: "assets/exhibition/studio.webp",
+      caption: "Кадр " + (i + 1),
+    }));
+    await route.fulfill({ response, json: data });
+  });
+  const service = "https://deafinicio.github.io/mine-risk-map/";
+  await page.route(service, (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: "<h1>Сесії на мапі</h1>",
+    }),
+  );
+  await page.route(service + "dashboard.html", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: "<h1>Аналітика</h1>",
+    }),
+  );
+  await page.goto("./#december");
+  await expect(
+    page.getByText("Облаштували й запустили Цифровий освітній простір.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Звітні дані ще не внесено.")).toBeVisible();
+  const next = () => page.keyboard.press("PageDown");
+  const prev = () => page.keyboard.press("PageUp");
+  await next();
+  await expect(
+    page.getByRole("heading", { name: "Фотостінка", exact: true }),
+  ).toBeVisible();
+  for (let i = 1; i <= 4; i++) {
+    await next();
+    await expect(
+      page.getByRole("dialog").getByRole("img", { name: "Кадр " + i }),
+    ).toBeVisible();
+  }
+  await prev();
+  await expect(
+    page.getByRole("dialog").getByRole("img", { name: "Кадр 3" }),
+  ).toBeVisible();
+  await next();
+  await next();
+  await expect(
+    page.getByRole("heading", { name: "Мапа сесій", exact: true }),
+  ).toBeVisible();
+  await next();
+  await expect(
+    page.frameLocator('iframe[title="Мапа сесій"]').getByText("Сесії на мапі"),
+  ).toBeVisible();
+  await next();
+  await expect(
+    page.frameLocator('iframe[title="Дашборд мапи"]').getByText("Аналітика"),
+  ).toBeVisible();
+  await prev();
+  await expect(
+    page.frameLocator('iframe[title="Мапа сесій"]').getByText("Сесії на мапі"),
+  ).toBeVisible();
+  await next();
+  await next();
+  await expect(
+    page.getByRole("heading", {
+      name: "Цифровий освітній простір",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await next();
+  await expect(
+    page.getByRole("heading", { name: "Навчальна VR-гра", exact: true }),
   ).toBeVisible();
 });
 test("peer editor exchanges signaling and handles available network routes", async ({
@@ -188,7 +270,7 @@ test("the 3D portal starts a camera flight and arrives inside the room", async (
   const canvas = world.locator("canvas");
   const box = (await canvas.boundingBox())!;
   await canvas.click({
-    position: { x: box.width * 0.38, y: box.height * 0.54 },
+    position: { x: box.width * 0.21, y: box.height * 0.54 },
   });
   await expect(page).toHaveURL(/#september$/);
   await expect(canvas).toHaveAttribute("data-moving", "true");

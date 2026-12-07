@@ -1,6 +1,6 @@
 import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import { exhibits } from "./exhibits";
+import { rooms } from "./exhibits";
 import { makeWorld, roomX, type ExhibitHit } from "./exhibition-world";
 import type { Photo } from "./report";
 
@@ -29,7 +29,8 @@ function viewPose(
     const fov = narrow ? 52 : 43;
     const depth = Math.max(
       23,
-      19 / (aspect * Math.tan(T.MathUtils.degToRad(fov / 2))),
+      (rooms.length * 4.48 + 1.5) /
+        (aspect * Math.tan(T.MathUtils.degToRad(fov / 2))),
     );
     return pose(v(0, 3.2, depth), v(0, narrow ? 2.15 : 2.86, 0), fov);
   }
@@ -75,7 +76,7 @@ export async function openExhibition(
     forceWebGL,
   });
   const world = makeWorld();
-  const camera = new T.PerspectiveCamera(44, 1, 0.055, 105);
+  const camera = new T.PerspectiveCamera(44, 1, 0.055, 220);
   const ray = new T.Raycaster();
   let frame = 0,
     finished = false,
