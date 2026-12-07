@@ -25,31 +25,30 @@ export function MapScreen({
   const title = view === "map" ? "Мапа сесій" : "Дашборд мапи";
   useEffect(() => {
     const iframe = frame.current!;
-    let linked: Window | null = null;
+    let linked: Document | null = null;
     const listener = (event: KeyboardEvent) => key.current(event);
-    const detach = () => {
-      try {
-        linked?.removeEventListener("keydown", listener, true);
-      } catch {}
-      linked = null;
+    const attach = () => {
+      const doc = iframe.contentDocument;
+      // GitHub Pages serves the presentation and map on the same origin.
+      // The new document is available before it finishes loading tiles and scripts.
+      if (!doc || doc.URL !== url || doc === linked) return;
+      linked?.removeEventListener("keydown", listener, true);
+      linked = doc;
+      doc.addEventListener("keydown", listener, true);
+      clearInterval(poll);
     };
-    const load = () => {
-      detach();
-      try {
-        linked = iframe.contentWindow;
-        linked?.addEventListener("keydown", listener, true);
-      } catch {
-        linked = null;
-      }
-      toolbar.current?.focus({ preventScroll: true });
-    };
-    iframe.addEventListener("load", load);
+    const poll = window.setInterval(attach, 100);
+    const stop = window.setTimeout(() => clearInterval(poll), 15000);
+    iframe.addEventListener("load", attach);
+    attach();
     toolbar.current?.focus({ preventScroll: true });
     return () => {
-      iframe.removeEventListener("load", load);
-      detach();
+      iframe.removeEventListener("load", attach);
+      linked?.removeEventListener("keydown", listener, true);
+      clearInterval(poll);
+      clearTimeout(stop);
     };
-  }, [view]);
+  }, [url]);
   return (
     <section className="map-screen" role="region" aria-label={title}>
       <header className="map-controls">

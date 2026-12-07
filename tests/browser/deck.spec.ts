@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { resolve } from "node:path";
 test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
@@ -213,6 +214,34 @@ test("clicker advances through all photos then the live map, dashboard, studio a
   await expect(
     page.getByRole("heading", { name: "Навчальна VR-гра", exact: true }),
   ).toBeVisible();
+});
+test("clicker works with focus inside the same-origin map and dashboard", async ({
+  page,
+}) => {
+  const host = "https://deafinicio.github.io";
+  await page.route(host + "/Q42026REP/**", (route) => {
+    const asset = new URL(route.request().url()).pathname.slice(
+      "/Q42026REP/".length,
+    );
+    return route.fulfill({ path: resolve("dist", asset || "index.html") });
+  });
+  await page.route(host + "/mine-risk-map/**", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: '<button id="inside">Взаємодія з мапою</button>',
+    }),
+  );
+  await page.goto(host + "/Q42026REP/#map/map");
+  for (const title of ["Мапа сесій", "Дашборд мапи"]) {
+    const control = page
+      .frameLocator('iframe[title="' + title + '"]')
+      .locator("#inside");
+    await control.click();
+    await page.keyboard.press("PageDown");
+    await expect(page).toHaveURL(
+      title === "Мапа сесій" ? /#map\/dashboard$/ : /#studio$/,
+    );
+  }
 });
 test("peer editor exchanges signaling and handles available network routes", async ({
   browser,
