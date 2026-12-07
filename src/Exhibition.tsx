@@ -26,6 +26,9 @@ export function Exhibition({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [backend, setBackend] = useState("Статичний режим");
+  const [forceWebGL, setForceWebGL] = useState(() =>
+    new URLSearchParams(location.search).has("webgl"),
+  );
   const { quality, motion, menu } = useDeck();
   const values = useRef({
     month: index,
@@ -52,11 +55,16 @@ export function Exhibition({
     import("./exhibition-renderer")
       .then(({ openExhibition }) => {
         if (!ctrl.signal.aborted && canvas.current)
-          void openExhibition(
+          return openExhibition(
             canvas.current,
             ctrl.signal,
             () => values.current,
+            forceWebGL,
             setBackend,
+            (retry) => {
+              setBackend("Статичний режим");
+              if (retry) setForceWebGL(true);
+            },
             (hit: ExhibitHit) => {
               if ("month" in hit) select.current(hit.month);
               else photo.current(hit.photo);
@@ -65,7 +73,7 @@ export function Exhibition({
       })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [quality]);
+  }, [quality, forceWebGL]);
   const id = index < 0 ? "foyer" : exhibits[index].id;
   const live = backend !== "Статичний режим";
   return (
@@ -86,6 +94,7 @@ export function Exhibition({
       />
       {quality === "auto" && (
         <canvas
+          key={String(forceWebGL)}
           ref={canvas}
           aria-hidden="true"
           className={"ex-canvas " + (live ? "" : "ex-conceal")}

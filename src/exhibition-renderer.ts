@@ -63,14 +63,16 @@ export async function openExhibition(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   state: () => TourView,
+  forceWebGL: boolean,
   ready: (backend: string) => void,
+  onGraphicsLoss: (retryWithWebGL: boolean) => void,
   onHit: (hit: ExhibitHit) => void,
 ) {
   const renderer = new T.WebGPURenderer({
     canvas,
     antialias: true,
     powerPreference: "low-power",
-    forceWebGL: new URLSearchParams(location.search).has("webgl"),
+    forceWebGL,
   });
   const world = makeWorld();
   const camera = new T.PerspectiveCamera(44, 1, 0.055, 105);
@@ -93,7 +95,8 @@ export async function openExhibition(
     needsRender = true,
     layoutDirty = true;
   let narrow = false,
-    rendererReady = false;
+    rendererReady = false,
+    usingWebGPU = !forceWebGL && !!navigator.gpu;
   const dispose = () => {
     if (finished) return;
     finished = true;
@@ -106,7 +109,7 @@ export async function openExhibition(
   const renderFailure = (e?: unknown) => {
     if (import.meta.env.DEV && e) console.error(e);
     dispose();
-    if (!signal.aborted) ready("Статичний режим");
+    if (!signal.aborted) onGraphicsLoss(usingWebGPU);
   };
   try {
     await renderer.init();
@@ -115,7 +118,8 @@ export async function openExhibition(
       dispose();
       return;
     }
-    renderer.onDeviceLost = () => renderFailure();
+    usingWebGPU = "isWebGPUBackend" in renderer.backend;
+    renderer.onDeviceLost = (info) => renderFailure(info);
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
     new HDRLoader()
