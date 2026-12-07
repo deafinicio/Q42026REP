@@ -1,3 +1,4 @@
+import { type FeatureGallery, isFeatureGallery } from "./galleries";
 import { exhibits, rooms } from "./exhibits";
 
 export const chapters = [
@@ -20,6 +21,7 @@ export type Month = { id: string; highlight: string; photos: Photo[] } & Record<
 export interface Report {
   version: 3;
   months: Month[];
+  featurePhotos?: Partial<Record<FeatureGallery, Photo[]>>;
   conclusions: string[];
   nextSteps: string[];
 }
@@ -101,6 +103,18 @@ export function parseReport(raw: unknown): Report {
     )
       throw Error("Перевірте дані за місяць «" + chapters[i + 1].title + "».");
   });
+  if (
+    r.featurePhotos !== undefined &&
+    (!r.featurePhotos ||
+      typeof r.featurePhotos !== "object" ||
+      Array.isArray(r.featurePhotos) ||
+      !Object.entries(r.featurePhotos).every(
+        ([id, photos]) =>
+          isFeatureGallery(id) && Array.isArray(photos) && photos.every(photo),
+      ))
+  ) {
+    throw Error("Перевірте фотогалереї тематичних залів.");
+  }
   return r as Report;
 }
 export function indexFromHash(hash: string) {

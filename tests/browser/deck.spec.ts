@@ -11,6 +11,14 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.keyboard.press("PageDown");
   await expect(page).toHaveURL(/#august\/wall$/);
   await page.keyboard.press("PageDown");
+  await expect(
+    page.getByRole("dialog").getByRole("img", { name: /Ілюстрація залу/ }),
+  ).toBeVisible();
+  const photoRect = await page.getByRole("dialog").boundingBox();
+  expect(photoRect?.width).toBe(page.viewportSize()?.width);
+  expect(photoRect?.height).toBe(page.viewportSize()?.height);
+  await page.keyboard.press("Space");
+
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Робота з громадами",
   );
@@ -91,7 +99,7 @@ test("five monthly entrances and photo walls work before and after a photo is ad
     ["Вересень", "september", "Робота з громадами"],
     ["Жовтень", "october", "Підготовка команди"],
     ["Листопад", "november", "Навчальні матеріали й стратегія"],
-    ["Грудень", "december", "Запуск ЦОП"],
+    ["Грудень", "december", "Запуск освітньої студії"],
   ]) {
     await page
       .getByRole("button", { name: "Увійти в зал · " + title, exact: true })
@@ -156,7 +164,7 @@ test("clicker advances through all photos then the live map, dashboard, studio a
       body: "<h1>Сесії на мапі</h1>",
     }),
   );
-  await page.route(service + "dashboard.html", (route) =>
+  await page.route(service + "dashboard.html?edition=20261208", (route) =>
     route.fulfill({
       contentType: "text/html; charset=utf-8",
       body: "<h1>Аналітика</h1>",
@@ -211,8 +219,31 @@ test("clicker advances through all photos then the live map, dashboard, studio a
     }),
   ).toBeVisible();
   await next();
+  await expect(page).toHaveURL(/#studio\/wall$/);
+  await next();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("img", { name: "Візуалізація Цифрового освітнього простору" }),
+  ).toBeVisible();
+  await next();
+  await expect(page).toHaveURL(/#studio\/photo-2$/);
+
+  await next();
   await expect(
     page.getByRole("heading", { name: "Навчальна VR-гра", exact: true }),
+  ).toBeVisible();
+  await next();
+  await expect(page).toHaveURL(/#vr\/wall$/);
+  await next();
+  await expect(
+    page.getByRole("dialog").getByRole("img", { name: /Інформаційний плакат/ }),
+  ).toBeVisible();
+  await next();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("img", { name: /Ілюстрація віртуального маршруту/ }),
   ).toBeVisible();
 });
 test("clicker works with focus inside the same-origin map and dashboard", async ({

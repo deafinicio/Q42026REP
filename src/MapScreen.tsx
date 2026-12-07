@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
 
 const mapUrl = "https://deafinicio.github.io/mine-risk-map/";
-const dashboardUrl = mapUrl + "dashboard.html";
+const dashboardUrl = mapUrl + "dashboard.html?edition=20261208";
 
 export function MapScreen({
   view,

@@ -40,8 +40,15 @@ import {
 } from "./report";
 import { useDeck, download, resetDraft } from "./state";
 import { Exhibition, ExhibitLinks, PhotoWall } from "./Exhibition";
-import { rooms, period } from "./exhibits";
+import { exhibits, rooms, period } from "./exhibits";
 import { MapScreen } from "./MapScreen";
+import {
+  galleryPhotos,
+  hasGallery,
+  isFeatureGallery,
+  presentationPhotos,
+  featureGalleryIds,
+} from "./galleries";
 import { nextPosition, normalizeCue, photoIndex } from "./tour";
 const Editor = lazy(() => import("./Editor"));
 const Studio = lazy(() => import("./Studio"));
@@ -50,7 +57,6 @@ const titles = {
   edit: "Редактор звіту",
   settings: "Налаштування показу",
   studio: "Майстерня моделі",
-  photo: "Фотографії місяця",
 };
 class StudioBoundary extends Component<
   { children: ReactNode },
@@ -76,6 +82,15 @@ function Chart() {
   const { data } = useDeck(),
     [key, setKey] = useState<Metric>("sessions"),
     max = Math.max(1, ...data.months.map((m) => m[key] ?? 0));
+  const scale = 10 ** Math.floor(Math.log10(Math.max(1, max / 4)));
+  const step =
+    ([1, 1.25, 1.5, 2, 2.5, 5, 10].find((mark) => mark * scale >= max / 4) ??
+      10) * scale;
+  const axis = Array.from(
+    { length: 5 },
+    (_, i) => Math.round(i * step * 100) / 100,
+  );
+  const limit = axis.at(-1)!;
   const reported = data.months.filter((m) => m[key] !== null);
   return (
     <section className="chart-box">
@@ -95,12 +110,45 @@ function Chart() {
           <ChevronDown size={15} />
         </span>
       </label>
-      <div className="bars">
+      <div
+        className="horizontal-chart"
+        role="img"
+        aria-label={
+          metrics[key] +
+          " за місяцями: " +
+          data.months
+            .map(
+              (m, i) =>
+                `${chapters[i + 1].title} ${m[key] === null ? "дані відсутні" : format(m[key])}`,
+            )
+            .join(", ")
+        }
+      >
+        <div className="chart-axis" aria-hidden="true">
+          <span />
+          {
+            <div>
+              {axis.map((value) => (
+                <span key={value}>{value.toLocaleString("uk-UA")}</span>
+              ))}
+            </div>
+          }
+          <span />
+        </div>
         {data.months.map((m, i) => (
-          <div key={m.id}>
+          <div className="chart-row" key={m.id} aria-hidden="true">
             <span>{chapters[i + 1].title}</span>
-            <div className="track">
-              <i style={{ width: ((m[key] ?? 0) * 100) / max + "%" }} />
+            <div className="chart-plot">
+              {m[key] === null ? (
+                <span className="chart-no-data">Дані ще не внесено</span>
+              ) : m[key] === 0 ? (
+                <span className="chart-zero" />
+              ) : (
+                <div
+                  className="chart-bar"
+                  style={{ width: `${(m[key]! / limit) * 100}%` }}
+                />
+              )}
             </div>
             <b>{format(m[key])}</b>
           </div>
@@ -142,14 +190,25 @@ export default function App() {
   } = useDeck();
   const [full, setFull] = useState(false);
   const down = useRef<{ x: number; y: number } | null>(null),
-    returnFocus = useRef<HTMLElement | null>(null);
+    returnFocus = useRef<HTMLElement | null>(null),
+    photoDialog = useRef<HTMLDivElement>(null);
   const exhibitIndex = step - 1;
   const exhibit = rooms[exhibitIndex];
   const month = data.months[exhibitIndex];
   const cue = normalizeCue(step, rawCue, data);
   const gallery = cue === "wall" || photoIndex(cue) >= 0;
   const photo = photoIndex(cue);
-  const photoItem = month?.photos[photo];
+  const galleryId = exhibit?.id ?? "";
+  const galleryAvailable = hasGallery(galleryId);
+  const photos = galleryPhotos(galleryId, data);
+  const presentedPhotos = presentationPhotos(galleryId, data);
+  const photoItem = presentedPhotos[photo];
+  const photoIsIllustration = galleryAvailable && !photos.length;
+  const galleryTab = month
+    ? exhibitIndex
+    : isFeatureGallery(galleryId)
+      ? exhibits.length + featureGalleryIds.indexOf(galleryId)
+      : 0;
   const mapScreen = cue === "map" || cue === "dashboard" ? cue : null;
   const mapRoom = exhibit?.id === "map",
     studioRoom = exhibit?.id === "studio",
@@ -165,12 +224,12 @@ export default function App() {
     goto(index + 1);
   }
   function addPhoto() {
-    if (!ready || !month) return;
-    useDeck.setState({ editMonth: exhibitIndex });
+    if (!ready || !galleryAvailable) return;
+    useDeck.setState({ editMonth: galleryTab });
     showMenu("edit");
   }
   function openPhoto(index: number) {
-    if (!month?.photos[index]) {
+    if (!presentedPhotos[index]) {
       addPhoto();
       return;
     }
@@ -275,7 +334,10 @@ export default function App() {
       <main
         inert={!!mapScreen}
         className={
-          "stage step-" + step + (inTour ? " tour-stage" : " summary-stage")
+          "stage step-" +
+          step +
+          (inTour ? " tour-stage" : " summary-stage") +
+          (chart ? " results-stage" : "")
         }
         style={
           exhibit
@@ -306,7 +368,7 @@ export default function App() {
             <Exhibition
               index={cover ? -1 : exhibitIndex}
               gallery={!!exhibit && gallery}
-              month={month}
+              photos={presentedPhotos}
               onSelect={enter}
               onPhoto={openPhoto}
             />
@@ -343,8 +405,9 @@ export default function App() {
                 <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
                 {gallery ? (
                   <p className="room-description">
-                    Виберіть рамку, щоб відкрити фотографію або додати її до
-                    звіту.
+                    {photoIsIllustration
+                      ? "Фото для цього залу ще не додано. Наступне натискання відкриє ілюстрацію залу."
+                      : "Натисни «вперед», щоб переглядати зображення крупним планом."}
                   </p>
                 ) : (
                   <>
@@ -411,7 +474,7 @@ export default function App() {
                 </button>
                 <ExhibitLinks onSelect={enter} />
               </div>
-            ) : month ? (
+            ) : galleryAvailable ? (
               <div className="tour-tools" aria-label="Ракурс залу">
                 <button aria-pressed={!gallery} onClick={() => goto(step)}>
                   <DoorOpen size={16} /> Огляд залу
@@ -426,8 +489,8 @@ export default function App() {
             ) : null}
           </div>
         )}
-        {month && (
-          <PhotoWall month={month} onPhoto={openPhoto} onAdd={addPhoto} />
+        {galleryAvailable && (
+          <PhotoWall photos={photos} onPhoto={openPhoto} onAdd={addPhoto} />
         )}
         {!inTour && (
           <div className="stage-inner">
@@ -557,6 +620,13 @@ export default function App() {
           <Dialog.Overlay className="overlay" />
           <Dialog.Content
             className={"dialog dialog-" + (menu ?? "photo")}
+            ref={photoDialog}
+            onOpenAutoFocus={(e) => {
+              if (!menu && photoItem) {
+                e.preventDefault();
+                photoDialog.current?.focus();
+              }
+            }}
             aria-describedby={undefined}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
@@ -568,10 +638,10 @@ export default function App() {
                 {menu
                   ? titles[menu]
                   : chapters[step].title +
-                    " · фото " +
+                    " · " +
                     (photo + 1) +
                     " / " +
-                    month?.photos.length}
+                    presentedPhotos.length}
               </Dialog.Title>
               <Dialog.Close aria-label="Закрити">
                 <X size={20} />
@@ -627,7 +697,7 @@ export default function App() {
                     disabled={!ready}
                     onClick={() => {
                       useDeck.setState({
-                        editMonth: month ? exhibitIndex : 0,
+                        editMonth: galleryTab,
                       });
                       open("edit");
                     }}
@@ -699,7 +769,7 @@ export default function App() {
                   <button aria-label="Попереднє фото" onClick={() => move(-1)}>
                     <ArrowLeft />
                   </button>
-                  {photo + 1} / {month!.photos.length}
+                  {photo + 1} / {presentedPhotos.length}
                   <button aria-label="Наступне фото" onClick={() => move(1)}>
                     <ArrowRight />
                   </button>

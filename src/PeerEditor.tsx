@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
+import {
+  featureGalleryIds,
+  galleryPhotos,
+  isFeatureGallery,
+} from "./galleries";
 import { parseReport, type Report } from "./report";
 const localOrigin = Symbol("local"),
   remoteOrigin = Symbol("peer");
@@ -7,6 +12,8 @@ function fields(data: Report) {
   const out: Record<string, string> = {};
   for (const k of ["conclusions", "nextSteps"] as const)
     out[k] = JSON.stringify(data[k]);
+  for (const id of featureGalleryIds)
+    out["gallery." + id] = JSON.stringify(galleryPhotos(id, data));
   data.months.forEach((m, i) => {
     for (const [k, v] of Object.entries(m))
       out[i + "." + k] = JSON.stringify(v);
@@ -26,6 +33,10 @@ function read(doc: Y.Doc, base: Report) {
     if (k === "conclusions" || k === "nextSteps") obj[k] = JSON.parse(v);
     else {
       const [idx, key] = k.split(".");
+      if (idx === "gallery" && isFeatureGallery(key)) {
+        obj.featurePhotos = { ...obj.featurePhotos, [key]: JSON.parse(v) };
+        continue;
+      }
       if (
         !/^[0-4]$/.test(idx) ||
         ![

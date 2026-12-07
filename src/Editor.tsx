@@ -1,5 +1,6 @@
 import PeerEditor from "./PeerEditor";
-import { exhibits } from "./exhibits";
+import { featureGalleryIds, galleryPhotos } from "./galleries";
+import { exhibits, features } from "./exhibits";
 import { useState, useRef } from "react";
 import { Upload, Save, Trash2, Plus } from "lucide-react";
 import { metricKeys, metrics, parseReport, type Month } from "./report";
@@ -34,6 +35,16 @@ export default function Editor() {
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const row = draft.months[tab];
+  const feature = featureGalleryIds[tab - exhibits.length];
+  const photos = row?.photos ?? (feature ? galleryPhotos(feature, draft) : []);
+  const changePhotos = (next: typeof photos) => {
+    if (feature)
+      update((prev) => ({
+        ...prev,
+        featurePhotos: { ...prev.featurePhotos, [feature]: next },
+      }));
+    else change({ photos: next });
+  };
   const change = (patch: Partial<Month>) =>
     update((prev) => ({
       ...prev,
@@ -51,7 +62,7 @@ export default function Editor() {
     setBusy(true);
     try {
       const src = await asData(await compress(file));
-      change({ photos: [...row.photos, { src, caption: "" }] });
+      changePhotos([...photos, { src, caption: "" }]);
       setError("");
     } catch {
       setError("Не вдалося прочитати зображення.");
@@ -92,7 +103,7 @@ export default function Editor() {
         e.preventDefault();
         const f = e.dataTransfer.files[0];
         if (f?.name.endsWith(".json")) void importFile(f);
-        else if (row) void addPhoto(f);
+        else if (row || feature) void addPhoto(f);
       }}
     >
       <p className="hint">
@@ -100,7 +111,11 @@ export default function Editor() {
         оновіть public/report.json у репозиторії.
       </p>
       <div className="tabs">
-        {[...exhibits.map((c) => c.title), "Висновки"].map((s, i) => (
+        {[
+          ...exhibits.map((c) => c.title),
+          ...features.filter((c) => c.id !== "map").map((c) => c.title),
+          "Висновки",
+        ].map((s, i) => (
           <button
             aria-pressed={i === tab}
             disabled={busy}
@@ -141,7 +156,11 @@ export default function Editor() {
               onChange={(e) => change({ highlight: e.target.value })}
             />
           </label>
-          {row.photos.map((p, i) => (
+        </>
+      ) : null}
+      {row || feature ? (
+        <>
+          {photos.map((p, i) => (
             <div className="photo-edit" key={i}>
               <img src={p.src} alt="" />
               <input
@@ -149,18 +168,16 @@ export default function Editor() {
                 placeholder="Підпис фото"
                 value={p.caption}
                 onChange={(e) =>
-                  change({
-                    photos: row.photos.map((v, j) =>
+                  changePhotos(
+                    photos.map((v, j) =>
                       i === j ? { ...v, caption: e.target.value } : v,
                     ),
-                  })
+                  )
                 }
               />
               <button
                 aria-label="Видалити фото"
-                onClick={() =>
-                  change({ photos: row.photos.filter((_, j) => j !== i) })
-                }
+                onClick={() => changePhotos(photos.filter((_, j) => j !== i))}
               >
                 <Trash2 size={16} />
               </button>

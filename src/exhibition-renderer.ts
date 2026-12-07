@@ -52,12 +52,41 @@ function gate(month: number, inside: boolean) {
   const z = inside ? 0.38 : 4.4;
   return pose(v(x, 2.04, z), v(x, 2.02, z - 8), 43);
 }
-function interpolate(a: Pose, b: Pose, t: number): Pose {
-  return pose(
-    a.eye.clone().lerp(b.eye, t),
-    a.target.clone().lerp(b.target, t),
-    T.MathUtils.lerp(a.fov, b.fov, t),
+function flight(points: Pose[]) {
+  const curve = new T.CatmullRomCurve3(
+    points.map((point) => point.eye),
+    false,
+    "centripetal",
   );
+  const rotationMatrix = new T.Matrix4(),
+    up = v(0, 1, 0);
+  const rotations = points.map((point) =>
+    new T.Quaternion().setFromRotationMatrix(
+      rotationMatrix.lookAt(point.eye, point.target, up),
+    ),
+  );
+  const last = points.at(-1)!;
+  return {
+    last,
+    sample(progress: number): Pose {
+      const t = curve.getUtoTmapping(progress, progress * curve.getLength());
+      const segment = Math.min(
+        points.length - 2,
+        Math.floor(t * (points.length - 1)),
+      );
+      const part = t * (points.length - 1) - segment;
+      const turn = part * part * (3 - 2 * part);
+      const orientation = rotations[segment]
+        .clone()
+        .slerp(rotations[segment + 1], turn);
+      const eye = curve.getPoint(t);
+      return pose(
+        eye,
+        v(0, 0, -1).applyQuaternion(orientation).add(eye),
+        T.MathUtils.lerp(points[segment].fov, points[segment + 1].fov, turn),
+      );
+    },
+  };
 }
 
 export async function openExhibition(
@@ -85,7 +114,8 @@ export async function openExhibition(
     observer: ResizeObserver | undefined,
     texture: T.Texture | undefined;
   let current = viewPose(-1, false, false, 2),
-    transition: Pose[] = [];
+    waypoints: Pose[] = [],
+    transition: ReturnType<typeof flight> | null = null;
   let started = 0,
     duration = 1100,
     lastMonth = -2,
@@ -153,7 +183,7 @@ export async function openExhibition(
     resize();
     signal.addEventListener("abort", dispose, { once: true });
     const pointer = (event: MouseEvent) => {
-      if (!seen || transition.length) return;
+      if (!seen || transition) return;
       const { month, gallery } = state(),
         bounds = canvas.getBoundingClientRect();
       ray.setFromCamera(
@@ -189,26 +219,24 @@ export async function openExhibition(
             const target = viewPose(month, gallery, narrow, camera.aspect);
             if (!seen || !motion || lastMonth === -2) {
               current = target;
-              transition = [];
+              transition = null;
             } else {
-              transition = [current];
+              waypoints = [current];
               if (month !== lastMonth) {
                 if (lastMonth >= 0)
-                  transition.push(
-                    gate(lastMonth, true),
-                    gate(lastMonth, false),
-                  );
+                  waypoints.push(gate(lastMonth, true), gate(lastMonth, false));
                 if (month >= 0)
-                  transition.push(gate(month, false), gate(month, true));
+                  waypoints.push(gate(month, false), gate(month, true));
               }
-              transition.push(target);
+              waypoints.push(target);
+              transition = flight(waypoints);
               started = now;
               duration =
                 month >= 0 && lastMonth >= 0 && month !== lastMonth
-                  ? 1450
+                  ? 2320
                   : month === lastMonth
-                    ? 750
-                    : 1120;
+                    ? 1050
+                    : 1600;
             }
             lastMonth = month;
             lastGallery = gallery;
@@ -216,31 +244,35 @@ export async function openExhibition(
           }
           if (layoutDirty) {
             const target = viewPose(month, gallery, narrow, camera.aspect);
-            if (transition.length) transition[transition.length - 1] = target;
-            else current = target;
+            if (transition) {
+              waypoints[waypoints.length - 1] = target;
+              transition = flight(waypoints);
+            } else current = target;
             layoutDirty = false;
           }
-          if (transition.length) {
+          if (transition) {
             canvas.dataset.moving = "true";
             if (!motion || now >= started + duration) {
-              current = transition.at(-1)!;
-              transition = [];
+              current = transition.last;
+              transition = null;
             } else {
               const p = (now - started) / duration;
-              const t = p * p * (3 - 2 * p) * (transition.length - 1);
-              const i = Math.min(transition.length - 2, Math.floor(t));
-              current = interpolate(transition[i], transition[i + 1], t - i);
+              const progress = p * p * p * (10 + p * (-15 + p * 6));
+              current = transition.sample(progress);
             }
             needsRender = true;
           }
-          if (!transition.length) delete canvas.dataset.moving;
+          if (!transition) delete canvas.dataset.moving;
           if (needsRender || world.scene.userData.invalidate) {
             camera.position.copy(current.eye);
             camera.lookAt(current.target);
             camera.fov = current.fov;
             camera.updateProjectionMatrix();
             world.rooms.forEach(({ group }, i) => {
-              group.visible = transition.length > 0 || month < 0 || i === month;
+              group.visible =
+                month < 0 ||
+                i === month ||
+                (!!transition && Math.abs(roomX(i) - current.eye.x) < 32);
             });
             renderer.render(world.scene, camera);
             needsRender = false;
@@ -251,7 +283,7 @@ export async function openExhibition(
                 "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2",
               );
             }
-            if (transition.length && frameTime < 500)
+            if (transition && frameTime < 500)
               slow = frameTime > 45 ? slow + 1 : Math.max(0, slow - 1);
             if (slow > 7 && dpr > 0.8) {
               slow = 0;

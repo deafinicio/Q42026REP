@@ -695,13 +695,17 @@
   background: #0d151d;
 }
 .dialog.dialog-photo {
-  width: min(calc(100vw - 32px), 1500px);
-  height: calc(100dvh - 32px);
+  inset: 0;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  width: 100vw;
+  height: 100dvh;
   max-height: none;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
-  padding: 13px 16px;
+  padding: 10px clamp(10px, 1.8vw, 28px);
   background: #0c141b;
 }
 .dialog.dialog-photo .dialog-head {
@@ -795,5 +799,133 @@
   }
   .tour-room .ex-render-tag {
     top: 12px;
+  }
+}
+
+.poster-frames {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  place-items: center;
+  gap: 12px;
+  left: 37%;
+  right: 5%;
+  top: 23%;
+  bottom: 21%;
+}
+.poster-frames button {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 2px solid #9ab9ca;
+  border-radius: 6px;
+  background: #121e2b;
+}
+.poster-frames img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.results-stage .stage-inner {
+  grid-template-columns: minmax(230px, 0.72fr) minmax(390px, 1.45fr);
+}
+.horizontal-chart {
+  display: grid;
+  gap: 7px;
+  margin: 24px 0 20px;
+}
+.chart-axis,
+.chart-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 14px;
+}
+.chart-axis > div {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  color: #9dbac1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-axis > div span {
+  min-width: 0;
+}
+.chart-row {
+  font-size: 13px;
+}
+.chart-row > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chart-plot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+  background: repeating-linear-gradient(
+    to right,
+    #c0dcdd26 0 1px,
+    transparent 1px 25%
+  );
+  border-right: 1px solid #c0dcdd26;
+}
+.chart-bar {
+  height: 28px;
+  min-width: 2px;
+  background: linear-gradient(90deg, #50bba6, #9aebcd);
+  border-radius: 0 4px 4px 0;
+}
+.chart-zero {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #9aebcd;
+}
+.chart-no-data {
+  font-size: 11px;
+  color: #b0c6cd;
+  margin-left: 8px;
+  background: #192a2c;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+.rail button span:last-child {
+  white-space: normal;
+  line-height: 1.15;
+}
+@media (max-width: 760px) {
+  .results-stage .stage-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-axis,
+  .chart-row {
+    grid-template-columns: 72px minmax(0, 1fr) 36px;
+    gap: 7px;
+  }
+  .chart-axis > div,
+  .chart-no-data {
+    font-size: 9px;
+  }
+  .chart-row {
+    font-size: 11px;
+  }
+  .chart-bar {
+    height: 22px;
+  }
+  .poster-frames {
+    left: 6%;
+    right: 6%;
+    top: 15%;
+    bottom: 23%;
+    gap: 6px;
+  }
+  .poster-frames button {
+    padding: 4px;
   }
 }

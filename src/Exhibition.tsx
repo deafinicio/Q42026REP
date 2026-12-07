@@ -8,19 +8,19 @@ import {
 } from "lucide-react";
 import { rooms, gallerySlots } from "./exhibits";
 import type { ExhibitHit } from "./exhibition-world";
-import type { Month, Photo } from "./report";
+import type { Photo } from "./report";
 import { useDeck } from "./state";
 const noPhotos: Photo[] = [];
 export function Exhibition({
   index,
   gallery,
-  month,
+  photos,
   onSelect,
   onPhoto,
 }: {
   index: number;
   gallery: boolean;
-  month?: Month;
+  photos?: Photo[];
   onSelect: (month: number) => void;
   onPhoto: (index: number) => void;
 }) {
@@ -35,14 +35,14 @@ export function Exhibition({
     gallery,
     motion,
     paused: !!menu,
-    photos: month?.photos ?? noPhotos,
+    photos: photos ?? noPhotos,
   });
   values.current = {
     month: index,
     gallery,
     motion,
     paused: !!menu,
-    photos: month?.photos ?? noPhotos,
+    photos: photos ?? noPhotos,
   };
   const select = useRef(onSelect),
     photo = useRef(onPhoto);
@@ -101,6 +101,19 @@ export function Exhibition({
         />
       )}
       <div className="ex-gradient" />
+      {gallery && !live && (
+        <div className="poster-frames">
+          {(photos ?? noPhotos).slice(0, gallerySlots).map((item, i) => (
+            <button
+              key={i}
+              onClick={() => onPhoto(i)}
+              aria-label={item.caption || `Переглянути фото ${i + 1}`}
+            >
+              <img src={item.src} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ex-render-tag">
         <i />
         {backend}
@@ -125,7 +138,7 @@ export function ExhibitLinks({
           {ex.code && <span className="ex-number">{ex.code}</span>}
           <span>
             <b>{ex.title}</b>
-            <small>{ex.theme}</small>
+            {ex.theme !== ex.title && <small>{ex.theme}</small>}
           </span>
           <ArrowUpRight size={17} />
         </button>
@@ -134,17 +147,17 @@ export function ExhibitLinks({
   );
 }
 export function PhotoWall({
-  month,
+  photos,
   onPhoto,
   onAdd,
 }: {
-  month: Month;
+  photos: Photo[];
   onPhoto: (index: number) => void;
   onAdd: () => void;
 }) {
-  const count = month.photos.length;
+  const count = photos.length;
   return (
-    <section className="ex-photos" aria-label="Фотогалерея місяця">
+    <section className="ex-photos" aria-label="Фотогалерея залу">
       <header>
         <h2>
           <Images size={19} /> Фотогалерея
@@ -155,7 +168,7 @@ export function PhotoWall({
       </header>
       <div className="ex-photo-grid">
         {Array.from({ length: Math.max(gallerySlots, count) }, (_, i) => {
-          const photo = month.photos[i];
+          const photo = photos[i];
           return (
             <button
               key={i}

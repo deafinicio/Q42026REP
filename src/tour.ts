@@ -1,15 +1,17 @@
+import { hasGallery, presentationPhotos } from "./galleries";
 import { chapters, type Report } from "./report";
 export type Cue = "overview" | "wall" | "map" | "dashboard" | `photo-${number}`;
 export type Position = { step: number; cue: Cue };
 export function cues(step: number, data: Report): Cue[] {
   const id = chapters[step].id;
   if (id === "map") return ["overview", "map", "dashboard"];
-  const month = data.months.find((m) => m.id === id);
-  return month
+  return hasGallery(id)
     ? [
         "overview",
         "wall",
-        ...month.photos.map((_, i) => `photo-${i + 1}` as const),
+        ...presentationPhotos(id, data).map(
+          (_, i) => `photo-${i + 1}` as const,
+        ),
       ]
     : ["overview"];
 }

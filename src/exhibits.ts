@@ -41,11 +41,12 @@ export const exhibits = [
     title: "Грудень",
     code: "12",
     days: 31,
-    theme: "Запуск ЦОП",
+    theme: "Запуск освітньої студії",
     color: "#d0e49e",
     description: "Облаштування та запуск Цифрового освітнього простору.",
   },
 ] as const;
+export const featureSpaceName = "Цифровий освітній простір";
 export const features = [
   {
     id: "map",
@@ -58,9 +59,9 @@ export const features = [
   },
   {
     id: "studio",
-    title: "ЦОП",
+    title: featureSpaceName,
     code: "",
-    theme: "Цифровий освітній простір",
+    theme: featureSpaceName,
     color: "#b7b6ff",
     description:
       "Студія для запису навчальних відео, інтерв’ю з фахівцями та проведення онлайн-сесій з мінної небезпеки.",

@@ -167,10 +167,11 @@ function sign(i: number) {
     if (ex.code) c.fillText(ex.code, 40, 89);
     c.fillStyle = "#edf6fa";
     c.font = "600 44px Arial";
-    c.fillText(ex.title, ex.code ? 136 : 45, 65);
+    c.fillText(ex.title, ex.code ? 136 : 45, 65, ex.code ? 395 : 478);
     c.fillStyle = "#a3b3c0";
     c.font = "26px Arial";
-    c.fillText(ex.theme, ex.code ? 138 : 45, 109);
+    if (ex.theme !== ex.title)
+      c.fillText(ex.theme, ex.code ? 138 : 45, 109, ex.code ? 392 : 478);
   });
 }
 function frameArt(color: string, index: number) {
@@ -603,7 +604,8 @@ function setup(b: Build, accent: Material) {
       c.fillStyle = "#dcf2ad";
       c.font = "bold 66px Arial";
       c.textAlign = "center";
-      c.fillText("ЗАПУСК ЦОП", 480, 136);
+      c.font = "bold 47px Arial";
+      c.fillText("ЦИФРОВИЙ ОСВІТНІЙ ПРОСТІР", 480, 136);
     }),
   );
 }
