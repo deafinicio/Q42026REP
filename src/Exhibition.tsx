@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
+  BarChart3,
+  Clapperboard,
+  Compass,
+  Gamepad2,
+  Tent,
   Camera,
   ChevronRight,
   ImagePlus,
@@ -10,19 +15,23 @@ import { rooms, gallerySlots } from "./exhibits";
 import type { ExhibitHit } from "./exhibition-world";
 import type { Photo } from "./report";
 import { useDeck } from "./state";
-const noPhotos: Photo[] = [];
+const icons = {
+  results: BarChart3,
+  camp: Tent,
+  map: Compass,
+  studio: Clapperboard,
+  vr: Gamepad2,
+};
 export function Exhibition({
   index,
   gallery,
-  photos,
   onSelect,
-  onPhoto,
+  children,
 }: {
   index: number;
   gallery: boolean;
-  photos?: Photo[];
-  onSelect: (month: number) => void;
-  onPhoto: (index: number) => void;
+  onSelect: (room: number) => void;
+  children?: ReactNode;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [backend, setBackend] = useState("Статичний режим");
@@ -31,23 +40,19 @@ export function Exhibition({
   );
   const { quality, motion, menu } = useDeck();
   const values = useRef({
-    month: index,
+    room: index,
     gallery,
     motion,
     paused: !!menu,
-    photos: photos ?? noPhotos,
   });
   values.current = {
-    month: index,
+    room: index,
     gallery,
     motion,
     paused: !!menu,
-    photos: photos ?? noPhotos,
   };
-  const select = useRef(onSelect),
-    photo = useRef(onPhoto);
+  const select = useRef(onSelect);
   select.current = onSelect;
-  photo.current = onPhoto;
   useEffect(() => {
     setBackend("Статичний режим");
     if (quality === "poster") return;
@@ -65,10 +70,7 @@ export function Exhibition({
               setBackend("Статичний режим");
               if (retry) setForceWebGL(true);
             },
-            (hit: ExhibitHit) => {
-              if ("month" in hit) select.current(hit.month);
-              else photo.current(hit.photo);
-            },
+            (hit: ExhibitHit) => select.current(hit.room),
           );
       })
       .catch(() => {});
@@ -85,11 +87,7 @@ export function Exhibition({
     >
       <img
         className={"ex-poster " + (live ? "ex-conceal" : "")}
-        src={
-          gallery
-            ? "./assets/exhibition/gallery.webp"
-            : "./assets/exhibition/" + id + ".webp"
-        }
+        src={`./assets/exhibition/${gallery ? "gallery" : id}.webp`}
         alt=""
       />
       {quality === "auto" && (
@@ -101,19 +99,7 @@ export function Exhibition({
         />
       )}
       <div className="ex-gradient" />
-      {gallery && !live && (
-        <div className="poster-frames">
-          {(photos ?? noPhotos).slice(0, gallerySlots).map((item, i) => (
-            <button
-              key={i}
-              onClick={() => onPhoto(i)}
-              aria-label={item.caption || `Переглянути фото ${i + 1}`}
-            >
-              <img src={item.src} alt="" />
-            </button>
-          ))}
-        </div>
-      )}
+      {children}
       <div className="ex-render-tag">
         <i />
         {backend}
@@ -128,22 +114,55 @@ export function ExhibitLinks({
 }) {
   return (
     <nav className="ex-links" aria-label="Зали виставки">
-      {rooms.map((ex, i) => (
-        <button
-          key={ex.id}
-          style={{ "--accent": ex.color } as React.CSSProperties}
-          onClick={() => onSelect(i)}
-          aria-label={"Увійти в зал · " + ex.title}
-        >
-          {ex.code && <span className="ex-number">{ex.code}</span>}
-          <span>
+      {rooms.map((ex, i) => {
+        const Icon = icons[ex.id];
+        return (
+          <button
+            key={ex.id}
+            style={{ "--accent": ex.color } as React.CSSProperties}
+            onClick={() => onSelect(i)}
+            aria-label={"Увійти в зал · " + ex.title}
+          >
+            <Icon size={18} />
             <b>{ex.title}</b>
-            {ex.theme !== ex.title && <small>{ex.theme}</small>}
-          </span>
-          <ArrowUpRight size={17} />
-        </button>
-      ))}
+            <ArrowUpRight size={17} />
+          </button>
+        );
+      })}
     </nav>
+  );
+}
+export function GalleryPreview({
+  photos,
+  onPhoto,
+  onAdd,
+}: {
+  photos: Photo[];
+  onPhoto: (index: number) => void;
+  onAdd: () => void;
+}) {
+  return (
+    <div className="wall-frames" role="group" aria-label="Фотостінка">
+      {Array.from({ length: gallerySlots }, (_, i) =>
+        photos[i] ? (
+          <button
+            key={i}
+            onClick={() => onPhoto(i)}
+            aria-label={photos[i].caption || `Переглянути фото ${i + 1}`}
+          >
+            <img src={photos[i].src} alt="" />
+          </button>
+        ) : (
+          <button
+            key={i}
+            onClick={onAdd}
+            aria-label={`Додати фото у рамку ${i + 1}`}
+          >
+            <Camera size={21} />
+          </button>
+        ),
+      )}
+    </div>
   );
 }
 export function PhotoWall({

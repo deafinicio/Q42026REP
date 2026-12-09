@@ -1,11 +1,9 @@
 import { type FeatureGallery, isFeatureGallery } from "./galleries";
-import { exhibits, rooms } from "./exhibits";
+import { months, rooms } from "./exhibits";
 
 export const chapters = [
-  { id: "cover", title: "Обкладинка", code: "00" },
+  { id: "cover", title: "Обкладинка" },
   ...rooms,
-  { id: "results", title: "Динаміка", code: "Σ" },
-  { id: "outlook", title: "Висновки", code: "→" },
 ] as const;
 export const metrics = {
   sessions: "Сесії",
@@ -28,7 +26,7 @@ export interface Report {
 export const metricKeys = Object.keys(metrics) as Metric[];
 export const emptyReport: Report = {
   version: 3,
-  months: exhibits.map(({ id }) => ({
+  months: months.map(({ id }) => ({
     id,
     highlight: "",
     photos: [],
@@ -85,7 +83,7 @@ export function parseReport(raw: unknown): Report {
     !r ||
     r.version !== 3 ||
     !Array.isArray(r.months) ||
-    r.months.length !== exhibits.length ||
+    r.months.length !== months.length ||
     !list(r.conclusions) ||
     !list(r.nextSteps)
   )
@@ -93,7 +91,7 @@ export function parseReport(raw: unknown): Report {
   r.months.forEach((m, i) => {
     if (
       !m ||
-      m.id !== chapters[i + 1].id ||
+      m.id !== months[i].id ||
       typeof m.highlight !== "string" ||
       !Array.isArray(m.photos) ||
       !m.photos.every(photo) ||
@@ -101,7 +99,7 @@ export function parseReport(raw: unknown): Report {
         (k) => m[k] === null || (Number.isSafeInteger(m[k]) && m[k]! >= 0),
       )
     )
-      throw Error("Перевірте дані за місяць «" + chapters[i + 1].title + "».");
+      throw Error("Перевірте дані за місяць «" + months[i].title + "».");
   });
   if (
     r.featurePhotos !== undefined &&
@@ -117,10 +115,20 @@ export function parseReport(raw: unknown): Report {
   }
   return r as Report;
 }
+export function monthFromHash(hash: string) {
+  const [chapter, cue] = hash.replace(/^#\/?/, "").split("/");
+  const index = months.findIndex(
+    ({ id }) => id === (chapter === "results" ? cue : chapter),
+  );
+  return index === -1 ? null : index;
+}
 export function indexFromHash(hash: string) {
+  const [id] = hash.replace(/^#\/?/, "").split("/");
+  const target =
+    id === "outlook" || monthFromHash(hash) !== null ? "results" : id;
   return Math.max(
     0,
-    chapters.findIndex((s) => s.id === hash.replace(/^#\/?/, "").split("/")[0]),
+    chapters.findIndex((chapter) => chapter.id === target),
   );
 }
 export function advance(step: number, delta: number) {

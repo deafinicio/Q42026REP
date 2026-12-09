@@ -1,6 +1,6 @@
 import PeerEditor from "./PeerEditor";
-import { featureGalleryIds, galleryPhotos } from "./galleries";
-import { exhibits, features } from "./exhibits";
+import { featureGalleryIds, featurePhotos } from "./galleries";
+import { months, rooms } from "./exhibits";
 import { useState, useRef } from "react";
 import { Upload, Save, Trash2, Plus } from "lucide-react";
 import { metricKeys, metrics, parseReport, type Month } from "./report";
@@ -35,8 +35,8 @@ export default function Editor() {
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const row = draft.months[tab];
-  const feature = featureGalleryIds[tab - exhibits.length];
-  const photos = row?.photos ?? (feature ? galleryPhotos(feature, draft) : []);
+  const feature = featureGalleryIds[tab - months.length];
+  const photos = row?.photos ?? (feature ? featurePhotos(feature, draft) : []);
   const changePhotos = (next: typeof photos) => {
     if (feature)
       update((prev) => ({
@@ -112,8 +112,10 @@ export default function Editor() {
       </p>
       <div className="tabs">
         {[
-          ...exhibits.map((c) => c.title),
-          ...features.filter((c) => c.id !== "map").map((c) => c.title),
+          ...months.map((c) => c.title),
+          ...featureGalleryIds.map(
+            (id) => rooms.find((room) => room.id === id)!.title,
+          ),
           "Висновки",
         ].map((s, i) => (
           <button

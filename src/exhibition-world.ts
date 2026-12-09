@@ -1,10 +1,9 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { rooms as exhibitRooms, gallerySlots } from "./exhibits";
+import { rooms as exhibitRooms } from "./exhibits";
 import outline from "./kharkiv-outline.json";
-import type { Photo } from "./report";
 
-export type ExhibitHit = { month: number } | { photo: number };
+export type ExhibitHit = { room: number };
 type Material = T.MeshStandardMaterial;
 const spacing = 8.7;
 export const roomX = (i: number) =>
@@ -28,8 +27,7 @@ const wall = paint("#202a35"),
   black = paint("#111a20"),
   steel = paint("#586873", 0.34, 0.55);
 const white = paint("#cdd8dc"),
-  oak = paint("#b89066", 0.76, 0.03),
-  paper = paint("#ccd6cd", 0.82, 0.02);
+  oak = paint("#876e59", 0.76, 0.03);
 const blue = paint("#3c6177"),
   cloth = paint("#63898a", 0.9, 0.02),
   glass = paint("#526c9d", 0.16, 0.55);
@@ -156,86 +154,6 @@ function panel(
   parent.add(mesh);
   return mesh;
 }
-function sign(i: number) {
-  const ex = exhibitRooms[i];
-  return art(560, 144, (c) => {
-    c.fillStyle = "#15212a";
-    c.fillRect(0, 0, 560, 144);
-    c.fillStyle = ex.color;
-    c.fillRect(20, 32, 4, 80);
-    c.font = "600 51px Arial";
-    if (ex.code) c.fillText(ex.code, 40, 89);
-    c.fillStyle = "#edf6fa";
-    c.font = "600 44px Arial";
-    c.fillText(ex.title, ex.code ? 136 : 45, 65, ex.code ? 395 : 478);
-    c.fillStyle = "#a3b3c0";
-    c.font = "26px Arial";
-    if (ex.theme !== ex.title)
-      c.fillText(ex.theme, ex.code ? 138 : 45, 109, ex.code ? 392 : 478);
-  });
-}
-function frameArt(color: string, index: number) {
-  return art(544, 360, (c) => {
-    c.fillStyle = "#16222c";
-    c.fillRect(0, 0, 544, 360);
-    c.strokeStyle = "#344857";
-    c.lineWidth = 2;
-    c.setLineDash([8, 9]);
-    c.strokeRect(19, 19, 506, 322);
-    c.setLineDash([]);
-    c.strokeStyle = color;
-    c.lineWidth = 2;
-    c.strokeRect(250, 127, 44, 32);
-    c.beginPath();
-    c.moveTo(252, 154);
-    c.lineTo(263, 144);
-    c.lineTo(270, 150);
-    c.lineTo(280, 138);
-    c.lineTo(292, 153);
-    c.stroke();
-    c.textAlign = "center";
-    c.fillStyle = "#e1e8ee";
-    c.font = "600 25px Arial";
-    c.fillText("Місце для фото", 272, 211);
-    c.fillStyle = color;
-    c.font = "17px monospace";
-    c.fillText("0" + (index + 1), 272, 242);
-  });
-}
-function safetyScreen() {
-  return art(960, 530, (c) => {
-    c.fillStyle = "#18282c";
-    c.fillRect(0, 0, 960, 530);
-    c.fillStyle = "#7bebc8";
-    c.fillRect(52, 62, 40, 5);
-    c.font = "600 28px Arial";
-    c.fillText("ІНФОРМУВАННЯ ПРО МІННУ НЕБЕЗПЕКУ", 111, 75);
-    c.fillStyle = "#eef8f6";
-    c.font = "bold 80px Arial";
-    c.fillText("Безпечна", 52, 186);
-    c.fillText("поведінка", 52, 269);
-    c.font = "35px Arial";
-    ["Не наближайся", "Не торкайся", "Повідом 101"].forEach((s, i) => {
-      c.fillStyle = "#7bebc8";
-      c.fillRect(59, 329 + i * 55, 8, 8);
-      c.fillStyle = "#d9e8e5";
-      c.fillText(s, 84, 341 + i * 55);
-    });
-    c.strokeStyle = "#f4d48c";
-    c.lineJoin = "round";
-    c.lineWidth = 11;
-    c.beginPath();
-    c.moveTo(729, 168);
-    c.lineTo(851, 383);
-    c.lineTo(608, 383);
-    c.closePath();
-    c.stroke();
-    c.fillStyle = "#f4d48c";
-    c.font = "bold 131px Arial";
-    c.textAlign = "center";
-    c.fillText("!", 729, 358);
-  });
-}
 function floorDetail(
   b: Build,
   w: number,
@@ -290,123 +208,115 @@ function chair(b: Build, x: number, z: number, color: Material = cloth) {
   for (const i of [-1, 1])
     b.box(x + i * 0.2, 0.78, z + 0.22, 0.036, 0.32, 0.036, steel);
 }
-function sheets(
-  b: Build,
-  x: number,
-  y: number,
-  z: number,
-  m: Material,
-  w = 0.25,
-  d = 0.33,
-) {
-  for (let i = 0; i < 4; i++)
-    b.box(
-      x + 0.021 * i,
-      y + i * 0.012,
-      z - 0.018 * i,
-      w,
-      0.009,
-      d,
-      i === 3 ? m : paper,
-      0.05 * i,
-    );
-}
-function classroom(b: Build, accent: Material) {
-  plinth(b, 5.9, 4.85, -6.35, accent);
-  b.box(0.15, 2.55, -8.63, 4.55, 2.55, 0.14, black);
-  panel(b.group, 0.15, 2.55, -8.545, 4.36, 2.4, safetyScreen());
-  b.box(0.15, 1.32, -8.56, 4.46, 0.037, 0.05, accent);
-  for (const x of [-1.35, 1.65]) b.box(x, 0.81, -8.67, 0.11, 1.18, 0.16, steel);
-  for (const x of [-1.52, 1.45]) {
-    table(b, x, 0.95, -6.19, 1.85, 0.73);
-    sheets(b, x + 0.38, 1.006, -6.23, cloth);
-    sheets(b, x - 0.4, 1.006, -6.23, paper);
-    for (const t of [-0.43, 0.43]) chair(b, x + t, -5.45);
-  }
-  table(b, 0.1, 1.1, -7.63, 1.55, 0.56, black);
-  b.box(0.28, 1.23, -7.63, 0.44, 0.15, 0.3, white);
-  b.ball(0.28, 1.24, -7.8, 0.07, 0.065, 0.05, glass);
-}
-function outreach(b: Build, accent: Material) {
-  plinth(b, 6.12, 4.95, -6.56, accent);
-  const x = 2.1,
-    d = 1.35,
-    z = -7.28;
-  for (const a of [-x, x])
-    for (const s of [-d, d]) {
-      b.box(a, 1.6, z + s, 0.075, 2.65, 0.075, steel);
-      b.box(a, 0.265, z + s, 0.29, 0.055, 0.22, steel);
+function analytics(b: Build, accent: Material) {
+  const z = -8.6;
+  const surround = paint("#23352e", 0.58, 0.33);
+  const behind = paint("#162821");
+  const plexi = paint("#53756a", 0.27, 0.4);
+  plinth(b, 6.4, 4.95, -6.42, accent);
+  b.box(0.45, 2.7, z, 5.3, 3.5, 0.22, surround);
+  b.box(0.45, 2.7, z + 0.125, 4.94, 3.18, 0.085, behind);
+  for (let row = 0; row < 4; row++) {
+    const y = 1.61 + row * 0.7;
+    b.box(0.46, y - 0.31, z + 0.18, 4.54, 0.014, 0.021, plexi);
+    for (let col = 0; col < 5; col++) {
+      const x = -1.28 + col * 0.87;
+      b.box(x, y, z + 0.25, 0.69, 0.46, 0.14, plexi);
+      b.box(x - 0.22, y + 0.1, z + 0.33, 0.08, 0.026, 0.017, accent);
+      b.box(x + 0.07, y - 0.12, z + 0.329, 0.34, 0.016, 0.018, surround);
     }
-  const canopy = new T.BufferGeometry(),
-    vertices = [
-      -x,
-      2.92,
-      z - d,
-      x,
-      2.92,
-      z - d,
-      x,
-      2.92,
-      z + d,
-      -x,
-      2.92,
-      z + d,
-      0,
-      3.78,
-      z,
-    ];
-  canopy.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  canopy.setAttribute(
-    "uv",
-    new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0.5, 0.5], 2),
-  );
-  canopy.setIndex([0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0]);
-  canopy.computeVertexNormals();
-  const textile = paint("#47779a", 0.91, 0.02);
-  textile.side = T.DoubleSide;
-  b.shape(canopy, textile, [0, 0, 0], [1, 1, 1]);
-  for (const side of [-1, 1]) {
-    b.box(0, 2.79, z + side * d, 4.25, 0.28, 0.058, blue);
-    b.box(side * x, 2.79, z, 0.058, 0.28, 2.72, blue);
   }
-  const banner = art(960, 115, (c) => {
-    c.fillStyle = "#213c51";
-    c.fillRect(0, 0, 960, 115);
-    c.fillStyle = "#f1f6f8";
-    c.font = "700 50px Arial";
-    c.textAlign = "center";
-    c.fillText("ІНФОРМАЦІЙНИЙ СТЕНД", 480, 75);
-  });
-  panel(b.group, 0, 2.79, z + d + 0.033, 4.15, 0.44, banner);
-  table(b, 0.5, 1.12, -6.53, 2.28, 1.03);
-  for (const x of [-0.27, 0.32, 0.9, 1.34])
-    sheets(b, x, 1.175, -6.45, x > 0.5 ? blue : paper);
-  b.box(-1.43, 1.35, -5.22, 0.75, 1.96, 0.085, black);
-  const banner2 = art(256, 635, (c) => {
-    c.fillStyle = "#1f3445";
-    c.fillRect(0, 0, 256, 635);
-    c.fillStyle = "#9bc6ff";
-    c.fillRect(27, 39, 202, 6);
-    c.fillStyle = "#f2f8fa";
-    c.font = "bold 29px Arial";
-    ["МІННА", "НЕБЕЗПЕКА"].forEach((s, i) => c.fillText(s, 29, 113 + i * 39));
-    c.strokeStyle = "#f6d282";
-    c.lineWidth = 10;
-    c.beginPath();
-    c.moveTo(128, 229);
-    c.lineTo(202, 368);
-    c.lineTo(54, 368);
-    c.closePath();
-    c.stroke();
-    c.font = "bold 76px Arial";
-    c.fillText("!", 116, 344);
-    c.font = "20px Arial";
-    ["Пам’ятка з", "безпечної поведінки"].forEach((s, i) =>
-      c.fillText(s, 29, 478 + i * 36),
+  b.box(0.6, 0.58, -5.86, 3.56, 0.64, 1.28, surround);
+  b.box(0.6, 0.935, -5.86, 3.7, 0.09, 1.38, steel);
+  for (let i = 0; i < 3; i++) {
+    const x = -0.64 + i * 1.23;
+    b.box(x, 1.025, -5.86, 0.83, 0.105, 0.85, black);
+    b.box(x, 1.082, -5.91, 0.72, 0.018, 0.66, plexi);
+    b.box(x, 1.102, -5.56, 0.57, 0.011, 0.027, accent);
+  }
+}
+function camp(b: Build, accent: Material) {
+  const foliage = [paint("#294034", 0.94, 0.02), paint("#425b46", 0.94, 0.02)];
+  const earth = paint("#525743", 0.9, 0.02);
+  const fabric = paint("#a59a60", 0.92, 0.01);
+  fabric.side = T.DoubleSide;
+  const seam = paint("#c7c09b", 0.93, 0.02);
+  plinth(b, 6.84, 5.98, -6.7, accent);
+  b.box(0, 0.27, -6.7, 6.62, 0.16, 5.76, earth);
+  for (const [x, z, size] of [
+    [-2.85, -8.81, 1.05],
+    [-2.24, -9.02, 0.83],
+    [2.7, -9.2, 1.19],
+    [2.94, -7.37, 0.88],
+    [1.83, -9.26, 0.7],
+    [-2.85, -6.76, 0.68],
+  ]) {
+    b.joint([x, 0.33, z], [x, 2.9 * size + 0.33, z], 0.09 * size, oak);
+    for (let j = 0; j < 3; j++) {
+      const width = size * (0.84 - j * 0.16);
+      b.shape(
+        new T.ConeGeometry(1, 1, 8),
+        foliage[j % 2],
+        [x, 0.55 + size * (1.06 + j * 0.66), z],
+        [width, 1.16 * size, width],
+      );
+    }
+  }
+  const rear = -8.22,
+    front = -5.78,
+    tentX = 0.31,
+    base = 0.38,
+    peak = 2.62,
+    w = 1.57;
+  b.box(tentX, base, (front + rear) / 2, 3.18, 0.085, 2.5, graphite);
+  b.shape(
+    new T.BoxGeometry(1, 1, 1),
+    fabric,
+    [tentX - w / 2, (base + peak) / 2, (rear + front) / 2],
+    [Math.hypot(w, peak - base), 0.057, front - rear],
+    [0, 0, Math.atan2(peak - base, w)],
+  );
+  b.shape(
+    new T.BoxGeometry(1, 1, 1),
+    fabric,
+    [tentX + w / 2, (base + peak) / 2, (rear + front) / 2],
+    [Math.hypot(w, peak - base), 0.057, front - rear],
+    [0, 0, -Math.atan2(peak - base, w)],
+  );
+  const backFabric = new T.Shape();
+  backFabric.moveTo(-w, base);
+  backFabric.lineTo(0, peak);
+  backFabric.lineTo(w, base);
+  backFabric.closePath();
+  b.shape(
+    new T.ShapeGeometry(backFabric),
+    paint("#777347", 0.88),
+    [tentX, 0, rear],
+    [1, 1, 1],
+  );
+  b.joint([tentX, peak, rear], [tentX, peak, front + 0.02], 0.032, seam);
+  for (const side of [-1, 1]) {
+    b.joint([tentX, peak, front], [tentX + side * w, base, front], 0.036, seam);
+    b.joint(
+      [tentX + side * w * 0.74, 0.96, front],
+      [tentX + side * 2.08, base, front + 0.61],
+      0.012,
+      seam,
     );
-  });
-  panel(b.group, -1.43, 1.35, -5.173, 0.69, 1.86, banner2);
-  for (const x of [-0.15, 1.25]) chair(b, x, -5.33, blue);
+    b.box(tentX + side * 2.08, 0.4, front + 0.61, 0.046, 0.19, 0.046, steel);
+  }
+  b.box(tentX, 0.445, -6.97, 1.2, 0.055, 1.46, black);
+  b.box(tentX + 0.15, 0.49, -7.13, 0.71, 0.095, 1.18, cloth);
+  b.box(tentX + 0.15, 0.56, -7.48, 0.57, 0.115, 0.34, seam, -0.06);
+  for (const [x, z] of [
+    [-1.65, -4.94],
+    [1.9, -4.73],
+  ]) {
+    b.joint([x - 0.52, 0.58, z], [x + 0.52, 0.58, z], 0.21, oak);
+    b.joint([x - 0.53, 0.58, z], [x - 0.495, 0.58, z], 0.164, seam);
+  }
+  b.joint([0.43, 0.36, -4.32], [0.43, 0.68, -4.32], 0.13, steel);
+  b.joint([0.43, 0.58, -4.32], [0.43, 0.74, -4.32], 0.075, amber);
 }
 function geography(b: Build, accent: Material) {
   plinth(b, 6.18, 4.7, -6.45, accent);
@@ -428,12 +338,6 @@ function geography(b: Build, accent: Material) {
       c.lineTo(1015, y);
       c.stroke();
     }
-    c.fillStyle = "#f0dbac";
-    c.font = "bold 34px Arial";
-    c.fillText("ХАРКІВСЬКА ОБЛАСТЬ", 40, 70);
-    c.fillStyle = "#98adb7";
-    c.font = "22px Arial";
-    c.fillText("Географічний контур", 40, 680);
   });
   panel(b.group, -0.15, 2.52, -8.56, 4.57, 3.1, board);
   const path = new T.Shape();
@@ -441,7 +345,7 @@ function geography(b: Build, accent: Material) {
   path.closePath();
   b.shape(
     new T.ExtrudeGeometry(path, { depth: 0.18, bevelEnabled: false }),
-    paint("#756749", 0.51, 0.25),
+    paint("#436c72", 0.44, 0.37),
     [-0.13, 2.33, -8.46],
     [1.1, 0.73, 1],
   );
@@ -465,6 +369,21 @@ function geography(b: Build, accent: Material) {
     b.box(-1.5 + i * 0.19, 1.493, -5.77, 0.006, 0.006, 1.03, neutralGlow);
   for (let i = 0; i < 6; i++)
     b.box(0, 1.493, -6.27 + i * 0.18, 3.05, 0.006, 0.006, neutralGlow);
+  for (const x of [-1.01, 1.01]) {
+    b.box(x, 1.77, -6.12, 1.42, 0.67, 0.105, black, x * -0.12);
+    for (let i = 0; i < 5; i++) {
+      const height = [0.13, 0.3, 0.22, 0.42, 0.34][i];
+      b.box(
+        x - 0.45 + i * 0.225,
+        1.53 + height / 2,
+        -6.01,
+        0.105,
+        height,
+        0.04,
+        accent,
+      );
+    }
+  }
   b.box(0, 0.94, -5.132, 3.22, 0.018, 0.016, accent);
 }
 function tripod(
@@ -521,6 +440,23 @@ function studio(b: Build, accent: Material) {
     );
     b.joint([x, 2.68, -6.4], [x, 2.79, -6.23], 0.045, steel);
   }
+  b.box(0.08, 1.273, -7.46, 0.55, 0.11, 0.34, black);
+  for (const row of [0, 1])
+    for (let column = 0; column < 4; column++) {
+      b.box(
+        -0.074 + 0.1 * column,
+        1.334,
+        -7.49 + 0.082 * row,
+        0.059,
+        0.017,
+        0.052,
+        row ? accent : blue,
+      );
+    }
+  for (const x of [-2.68, 2.68]) {
+    b.box(x, 2.21, -8.54, 0.37, 2.38, 0.09, cloth);
+    b.box(x - 0.12, 2.21, -8.485, 0.023, 2.25, 0.035, accent);
+  }
   for (const [x, z, h] of [
     [-1.13, -4.77, 1.85],
     [1.9, -5.2, 1.69],
@@ -533,122 +469,135 @@ function studio(b: Build, accent: Material) {
     b.box(x, h + 0.009, z + 0.183, 0.25, 0.15, 0.018, accent);
   }
 }
-function publications(b: Build, accent: Material) {
-  plinth(b, 6.18, 4.7, -6.45, accent);
-  const tex = art(960, 530, (c) => {
-    c.fillStyle = "#292139";
-    c.fillRect(0, 0, 960, 530);
-    c.fillStyle = "#d1b8ff";
-    c.font = "bold 46px Arial";
-    c.fillText("НАВЧАЛЬНІ КОМІКСИ", 62, 90);
-    for (let i = 0; i < 3; i++) {
-      const x = 62 + i * 290;
-      c.fillStyle = ["#46556a", "#5e537b", "#64766b"][i];
-      c.fillRect(x, 130, 250, 305);
-      c.fillStyle = "#ddd9ea";
-      c.fillRect(x + 24, 160, 202, 78);
-      c.fillRect(x + 24, 252, 96, 153);
-      c.fillRect(x + 130, 252, 97, 153);
-      c.fillStyle = "#292139";
-      c.font = "600 24px Arial";
-      c.fillText(["Історії", "Діалоги", "Рішення"][i], x + 35, 205);
+function virtualReality(b: Build, accent: Material) {
+  plinth(b, 6.16, 5.6, -6.64, accent);
+  const violet = paint("#322d4c", 0.51, 0.31);
+  const violetGlow = lightMaterial("#a9a4fa", 0.72);
+  const z = -8.8;
+  b.box(0, 2.64, z, 5.28, 3.03, 0.18, black);
+  const screen = art(960, 540, (c) => {
+    const sky = c.createLinearGradient(0, 30, 0, 325);
+    sky.addColorStop(0, "#16172e");
+    sky.addColorStop(1, "#485686");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, 960, 540);
+    c.fillStyle = "#a2b0ff";
+    c.beginPath();
+    c.arc(710, 154, 57, 0, Math.PI * 2);
+    c.fill();
+    const polygon = (color: string, points: number[][]) => {
+      c.fillStyle = color;
+      c.beginPath();
+      points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.fill();
+    };
+    polygon("#3c486d", [
+      [0, 250],
+      [155, 176],
+      [295, 302],
+      [504, 190],
+      [644, 269],
+      [819, 215],
+      [960, 276],
+      [960, 540],
+      [0, 540],
+    ]);
+    polygon("#212f44", [
+      [0, 306],
+      [207, 234],
+      [372, 311],
+      [541, 262],
+      [713, 315],
+      [898, 259],
+      [960, 303],
+      [960, 540],
+      [0, 540],
+    ]);
+    polygon("#526383", [
+      [273, 540],
+      [533, 345],
+      [601, 314],
+      [617, 314],
+      [583, 353],
+      [544, 540],
+    ]);
+    c.strokeStyle = "#8eb8ee";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(273, 540);
+    c.lineTo(533, 345);
+    c.lineTo(601, 314);
+    c.moveTo(544, 540);
+    c.lineTo(583, 353);
+    c.lineTo(617, 314);
+    c.stroke();
+    for (const [x, y, size] of [
+      [116, 481, 119],
+      [206, 400, 83],
+      [352, 353, 48],
+      [386, 389, 61],
+      [909, 502, 134],
+      [775, 421, 88],
+      [708, 355, 43],
+      [671, 362, 53],
+    ]) {
+      polygon("#121e32", [
+        [x - 4, y],
+        [x - 4, y - size * 0.47],
+        [x + 4, y - size * 0.47],
+        [x + 4, y],
+      ]);
+      for (let j = 0; j < 3; j++) {
+        const py = y - size * (0.29 + j * 0.23);
+        const width = size * (0.33 - j * 0.06);
+        polygon(j % 2 ? "#3c5572" : "#304664", [
+          [x - width, py],
+          [x, py - size * 0.53],
+          [x + width, py],
+        ]);
+      }
     }
   });
-  b.box(0, 2.46, -8.38, 4.95, 2.84, 0.17, black);
-  panel(b.group, 0, 2.46, -8.288, 4.8, 2.66, tex);
-  table(b, 0, 1.16, -5.98, 3.36, 1.12);
-  for (let i = 0; i < 6; i++)
-    sheets(
-      b,
-      -1.17 + i * 0.48,
-      1.215,
-      -5.94,
-      i % 2 === 0 ? blue : cloth,
-      0.39,
-      0.51,
-    );
-  for (const x of [-1.24, 0, 1.24]) chair(b, x, -4.98, blue);
-}
-function setup(b: Build, accent: Material) {
-  plinth(b, 6.1, 5.2, -6.45, accent);
-  table(b, 0.13, 1.19, -7.54, 2.95, 0.94);
-  for (const [x, z, h] of [
-    [-1.33, -5.19, 1.82],
-    [1.42, -6.52, 2.15],
-    [2.12, -5.1, 1.67],
-  ]) {
-    tripod(b, x, z, h);
-    b.box(x, h, z, 0.42, 0.24, 0.35, black);
-    b.ball(x, h, z + 0.18, 0.11, 0.11, 0.07, glass);
+  panel(b.group, 0, 2.64, z + 0.105, 5.08, 2.84, screen);
+  for (const x of [-3.34, 3.34]) {
+    b.box(x, 2.68, z + 0.2, 0.36, 2.97, 0.26, violet);
+    b.box(x, 2.68, z + 0.335, 0.038, 2.56, 0.042, violetGlow);
   }
-  for (const [x, z] of [
-    [-1.8, -6.08],
-    [0.83, -5.36],
-    [1.44, -5.86],
-  ]) {
-    b.box(x, 0.56, z, 0.72, 0.58, 0.51, blue);
-    b.box(x, 0.8, z, 0.742, 0.073, 0.53, steel);
-    b.box(x, 0.64, z + 0.26, 0.18, 0.07, 0.034, black);
+  for (let i = 0; i < 6; i++) {
+    const d = 0.49 * i;
+    b.box(0, 0.273, -7.8 + d, 4.86, 0.012, 0.014, violet);
+    b.box(-2.45 + d, 0.273, -6.58, 0.014, 0.012, 2.45, violet);
+    b.box(2.45 - d, 0.273, -6.58, 0.014, 0.012, 2.45, violet);
   }
-  b.box(0.1, 3, -8.51, 4.83, 1.21, 0.16, black);
-  panel(
-    b.group,
-    0.1,
-    3,
-    -8.424,
-    4.7,
-    1.12,
-    art(960, 228, (c) => {
-      c.fillStyle = "#24352f";
-      c.fillRect(0, 0, 960, 228);
-      c.fillStyle = "#dcf2ad";
-      c.font = "bold 66px Arial";
-      c.textAlign = "center";
-      c.font = "bold 47px Arial";
-      c.fillText("ЦИФРОВИЙ ОСВІТНІЙ ПРОСТІР", 480, 136);
-    }),
+  b.box(0, 0.8, -5.42, 2.28, 1.08, 1.21, graphite);
+  b.box(0, 1.38, -5.42, 2.37, 0.1, 1.32, steel);
+  b.box(0, 1.18, -4.8, 1.87, 0.032, 0.028, accent);
+  b.ball(0, 1.79, -5.51, 0.68, 0.27, 0.43, white);
+  b.ball(0, 1.79, -5.22, 0.65, 0.23, 0.29, black);
+  b.ball(0, 1.79, -5.04, 0.58, 0.19, 0.11, glass);
+  b.shape(
+    new T.TorusGeometry(1, 0.09, 12, 30),
+    black,
+    [0, 1.79, -5.71],
+    [0.62, 0.46, 0.61],
+    [Math.PI / 2, 0, 0],
   );
-}
-function virtualReality(b: Build, accent: Material, scene: T.Scene) {
-  plinth(b, 6.1, 5.16, -6.4, accent);
-  b.box(0.14, 2.57, -8.5, 4.84, 2.86, 0.14, black);
-  const placeholder = art(960, 540, (c) => {
-    c.fillStyle = "#272536";
-    c.fillRect(0, 0, 960, 540);
-    c.fillStyle = "#ffd4c3";
-    c.font = "bold 66px Arial";
-    c.textAlign = "center";
-    c.fillText("ВІРТУАЛЬНИЙ МАРШРУТ", 480, 265);
-  });
-  const screen = panel(b.group, 0.14, 2.57, -8.426, 4.69, 2.64, placeholder);
-  new T.TextureLoader()
-    .loadAsync("./assets/exhibition/vr-route.webp")
-    .then((texture) => {
-      if (screen.userData.disposed) {
-        texture.dispose();
-        return;
-      }
-      placeholder.dispose();
-      texture.colorSpace = T.SRGBColorSpace;
-      screen.material.map = texture;
-      screen.material.needsUpdate = true;
-      scene.userData.invalidate = true;
-    })
-    .catch(() => {});
-  b.box(0, 0.87, -5.46, 1.85, 1.23, 1.16, graphite);
-  b.box(0, 1.5, -5.46, 1.93, 0.09, 1.24, steel);
-  b.ball(0, 1.85, -5.51, 0.73, 0.3, 0.43, white);
-  b.ball(0, 1.85, -5.24, 0.68, 0.23, 0.29, black);
-  b.ball(0, 1.85, -5.06, 0.58, 0.18, 0.11, glass);
-  b.box(0, 1.92, -5.88, 1.08, 0.08, 0.72, black);
   for (const side of [-1, 1]) {
     b.joint(
-      [side * 1.02, 1.54, -5.3],
-      [side * 1.09, 1.91, -5.58],
-      0.105,
+      [side * 0.91, 1.47, -5.23],
+      [side * 0.98, 1.71, -5.51],
+      0.09,
       white,
     );
-    b.ball(side * 1.1, 1.92, -5.59, 0.16, 0.1, 0.13, black);
+    b.shape(
+      new T.TorusGeometry(1, 0.16, 10, 22),
+      white,
+      [side * 0.97, 1.75, -5.52],
+      [0.17, 0.19, 0.17],
+      [0.72, side * -0.12, 0],
+    );
+    b.ball(side * 0.97, 1.7, -5.46, 0.09, 0.047, 0.1, black);
   }
 }
 export function makeWorld() {
@@ -726,16 +675,14 @@ export function makeWorld() {
     foyer.box(x, 3.626, 0.54, 6.95, 0.034, 0.035, accent);
     foyer.box(x, 0.042, 0.68, 7.05, 0.079, 1.18, black);
     foyer.box(x, 0.085, 1.27, 6.82, 0.017, 0.031, accent);
-    const plaque = panel(foyer.group, x, 3.98, 0.512, 3.56, 0.915, sign(i));
     const hit = new T.Mesh(
       new T.PlaneGeometry(6.92, 4.24),
       new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide }),
     );
     hit.position.set(x, 2.15, 0.565);
-    hit.userData.hit = { month: i };
+    hit.userData.hit = { room: i };
     foyer.group.add(hit);
     hits.push(hit);
-    plaque.userData.hit = { month: i };
     const b = new Build();
     floorDetail(b, 8.58, -5.38, 10.79, accent);
     b.box(0, 2.52, -10.81, 8.64, 5.05, 0.33, wall);
@@ -752,92 +699,33 @@ export function makeWorld() {
       b.box(4.168, 2.54, -0.35 - j * 1.04, 0.075, 5.06, 0.055, graphite);
     }
     b.box(0, 4.48, -10.58, 7.94, 0.034, 0.043, accent);
-    [
-      classroom,
-      outreach,
-      classroom,
-      publications,
-      setup,
-      geography,
+    const interiors = {
+      results: analytics,
+      camp,
+      map: geography,
       studio,
-      virtualReality,
-    ][i](b, accent, scene);
+      vr: virtualReality,
+    };
+    interiors[ex.id](b, accent);
     shade(b.group, 0, 0.013, -6.48, 8.0, 6.8);
-    shade(
-      b.group,
-      0,
-      0.26,
-      i === 0 ? -6.3 : i === 1 ? -6.5 : i === 2 ? -5.8 : -7.42,
-      5.6,
-      3.6,
-    );
-    if (i === 6) {
-      shade(b.group, -1.12, 0.262, -4.78, 1.9, 1.42);
-      shade(b.group, 1.9, 0.262, -5.3, 1.9, 1.42);
+    shade(b.group, 0, 0.26, -6.75, 5.6, 4.3);
+    if (ex.id !== "map") {
+      b.box(4.11, 2.45, -3.02, 0.105, 2.82, 5.95, black);
+      b.box(4.04, 2.45, -3.02, 0.04, 2.59, 5.71, graphite);
+      for (const y of [1.11, 3.78])
+        b.box(3.995, y, -3.02, 0.041, 0.029, 5.76, accent);
     }
-    const frames = Array.from({ length: gallerySlots }, (_, n) => {
-      const z = -1.29 - 1.55 * n;
-      b.box(4.13, 2.35, z, 0.115, 1.18, 1.48, black);
-      b.box(4.06, 2.96, z, 0.038, 0.026, 1.45, accent);
-      const blank = frameArt(ex.color, n);
-      const mesh = panel(
-        b.group,
-        4.064,
-        2.35,
-        z,
-        1.38,
-        1.06,
-        blank,
-        -Math.PI / 2,
-      );
-      mesh.userData.hit = { photo: n };
-      return { mesh, blank, source: "", generation: 0 };
-    });
     const group = b.finish();
     group.position.x = x;
     scene.add(group);
-    return { group, frames };
+    return { group, accent };
   });
   scene.add(foyer.finish());
-  let disposed = false;
-  const setPhotos = (i: number, photos: Photo[]) => {
-    for (const [n, frame] of rooms[i].frames.entries()) {
-      const url = photos[n]?.src ?? "";
-      if (frame.source === url) continue;
-      frame.source = url;
-      const generation = ++frame.generation;
-      if (frame.mesh.material.map !== frame.blank)
-        frame.mesh.material.map?.dispose();
-      frame.mesh.material.map = frame.blank;
-      if (!url) continue;
-      const image = new Image();
-      image.onload = () => {
-        if (disposed || generation !== frame.generation) return;
-        const map = art(768, 580, (c) => {
-          const scale = Math.min(
-            768 / image.naturalWidth,
-            580 / image.naturalHeight,
-          );
-          c.fillStyle = "#111923";
-          c.fillRect(0, 0, 768, 580);
-          const w = image.naturalWidth * scale,
-            h = image.naturalHeight * scale;
-          c.drawImage(image, (768 - w) / 2, (580 - h) / 2, w, h);
-        });
-        frame.mesh.material.map = map;
-        frame.mesh.material.needsUpdate = true;
-        scene.userData.invalidate = true;
-      };
-      image.src = url;
-    }
-  };
   function dispose() {
-    disposed = true;
-    for (const { frames } of rooms) for (const f of frames) f.blank.dispose();
+    for (const { accent } of rooms) accent.dispose();
     shadow.dispose();
     scene.traverse((o) => {
       if (o instanceof T.Mesh) {
-        o.userData.disposed = true;
         o.geometry.dispose();
         if (o.material instanceof T.MeshBasicMaterial) {
           o.material.map?.dispose();
@@ -846,5 +734,5 @@ export function makeWorld() {
       }
     });
   }
-  return { scene, rooms, hits, setPhotos, dispose };
+  return { scene, rooms, hits, dispose };
 }

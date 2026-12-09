@@ -6,6 +6,7 @@ import {
   advance,
   emptyReport,
   indexFromHash,
+  monthFromHash,
 } from "../src/report";
 it("preserves missing values and confirmed zeros", () => {
   const d = structuredClone(emptyReport);
@@ -33,7 +34,10 @@ it("rejects invalid numbers, months and external image URLs", () => {
 it("bounds clicker navigation and restores deep links", () => {
   expect(advance(chapters.length - 1, 1)).toBe(chapters.length - 1);
   expect(advance(0, -1)).toBe(0);
-  expect(indexFromHash("#october")).toBe(3);
+  expect(indexFromHash("#october")).toBe(indexFromHash("#results"));
+  expect(monthFromHash("#october")).toBe(2);
+  expect(monthFromHash("#results/december")).toBe(4);
+  expect(indexFromHash("#camp")).toBe(2);
   expect(indexFromHash("#unknown")).toBe(0);
 });
 

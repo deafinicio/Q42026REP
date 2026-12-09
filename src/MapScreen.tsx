@@ -52,7 +52,7 @@ export function MapScreen({
   return (
     <section className="map-screen" role="region" aria-label={title}>
       <header className="map-controls">
-        <button onClick={onClose} aria-label="Повернутися до залу мапи">
+        <button onClick={onClose} aria-label="Повернутися до залу дашборду">
           <X size={18} />
         </button>
         <h1>{title}</h1>

@@ -29,19 +29,18 @@ import {
   Pencil,
   RotateCcw,
 } from "lucide-react";
-import { chapters, metrics, metricKeys, format } from "./report";
+import { chapters, monthFromHash } from "./report";
 import { DynamicsChart } from "./DynamicsChart";
 import { useDeck, download, resetDraft } from "./state";
-import { Exhibition, ExhibitLinks, PhotoWall } from "./Exhibition";
-import { exhibits, rooms, period } from "./exhibits";
-import { MapScreen } from "./MapScreen";
 import {
-  galleryPhotos,
-  hasGallery,
-  isFeatureGallery,
-  presentationPhotos,
-  featureGalleryIds,
-} from "./galleries";
+  Exhibition,
+  ExhibitLinks,
+  GalleryPreview,
+  PhotoWall,
+} from "./Exhibition";
+import { rooms, period } from "./exhibits";
+import { MapScreen } from "./MapScreen";
+import { galleryEditorTab, galleryPhotos, hasGallery } from "./galleries";
 import { nextPosition, normalizeCue, photoIndex } from "./tour";
 const Editor = lazy(() => import("./Editor"));
 const Studio = lazy(() => import("./Studio"));
@@ -91,32 +90,24 @@ export default function App() {
     photoDialog = useRef<HTMLDivElement>(null);
   const exhibitIndex = step - 1;
   const exhibit = rooms[exhibitIndex];
-  const month = data.months[exhibitIndex];
   const cue = normalizeCue(step, rawCue, data);
   const gallery = cue === "wall" || photoIndex(cue) >= 0;
   const photo = photoIndex(cue);
   const galleryId = exhibit?.id ?? "";
-  const galleryAvailable = hasGallery(galleryId);
+  const galleryAvailable = hasGallery(galleryId, data);
   const photos = galleryPhotos(galleryId, data);
-  const presentedPhotos = presentationPhotos(galleryId, data);
-  const photoItem = presentedPhotos[photo];
-  const photoIsIllustration = galleryAvailable && !photos.length;
-  const galleryTab = month
-    ? exhibitIndex
-    : isFeatureGallery(galleryId)
-      ? exhibits.length + featureGalleryIds.indexOf(galleryId)
-      : 0;
+  const photoItem = photos[photo];
+  const galleryTab = galleryEditorTab(galleryId);
   const mapScreen = cue === "map" || cue === "dashboard" ? cue : null;
-  const mapRoom = exhibit?.id === "map",
-    studioRoom = exhibit?.id === "studio",
-    vrRoom = exhibit?.id === "vr";
+  const forward = nextPosition({ step, cue }, 1, data);
+  const backward = nextPosition({ step, cue }, -1, data);
   function move(delta: 1 | -1) {
-    const pos = nextPosition({ step, cue }, delta, data);
+    const pos = delta === 1 ? forward : backward;
     goto(pos.step, pos.cue);
   }
-  const chart = chapters[step].id === "results";
+  const chart = exhibit?.id === "results";
+  const selectedMonth = monthFromHash(location.hash);
   const cover = step === 0;
-  const inTour = cover || !!exhibit;
   function enter(index: number) {
     goto(index + 1);
   }
@@ -126,7 +117,7 @@ export default function App() {
     showMenu("edit");
   }
   function openPhoto(index: number) {
-    if (!presentedPhotos[index]) {
+    if (!photos[index]) {
       addPhoto();
       return;
     }
@@ -230,12 +221,7 @@ export default function App() {
       </header>
       <main
         inert={!!mapScreen}
-        className={
-          "stage step-" +
-          step +
-          (inTour ? " tour-stage" : " summary-stage") +
-          (chart ? " results-stage" : "")
-        }
+        className={"stage tour-stage"}
         style={
           exhibit
             ? ({ "--accent": exhibit.color } as React.CSSProperties)
@@ -254,190 +240,149 @@ export default function App() {
             move(dx < 0 ? 1 : -1);
         }}
       >
-        {inTour && (
-          <div
-            className={
-              "tour " +
-              (cover ? "tour-cover" : "tour-room") +
-              (gallery && exhibit ? " tour-wall" : "")
-            }
+        <div
+          className={
+            "tour " +
+            (cover ? "tour-cover" : "tour-room") +
+            (gallery ? " tour-wall" : "") +
+            (chart && !gallery ? " tour-results" : "")
+          }
+        >
+          <Exhibition
+            index={cover ? -1 : exhibitIndex}
+            gallery={gallery}
+            onSelect={enter}
           >
-            <Exhibition
-              index={cover ? -1 : exhibitIndex}
-              gallery={!!exhibit && gallery}
-              photos={presentedPhotos}
-              onSelect={enter}
-              onPhoto={openPhoto}
-            />
-            {cover ? (
-              <div className="tour-cover-copy">
-                <div className="eyebrow">
-                  <i /> ЗВІТ ПРО ДІЯЛЬНІСТЬ
-                </div>
-                <h1>
-                  Протимінна
-                  <br />
-                  <em>діяльність.</em>
-                </h1>
-                <p>Харківська обласна організація ТЧХУ</p>
-                <span className="tour-period">
-                  <CalendarDays size={16} />
-                  {period}
-                </span>
-              </div>
-            ) : (
-              <div className="tour-room-copy" key={exhibit.id}>
-                <button className="tour-return" onClick={() => goto(0)}>
-                  <ArrowLeft size={16} /> До входу
-                </button>
-                <p className="room-date">
-                  {month
-                    ? exhibit.title + " · " + exhibit.code + " / 2026"
-                    : mapRoom
-                      ? "Харківська область"
-                      : studioRoom
-                        ? "Запуск · грудень 2026"
-                        : "Початок використання · 2027"}
-                </p>
-                <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
-                {gallery ? (
-                  <p className="room-description">
-                    {photoIsIllustration
-                      ? "Фото для цього залу ще не додано. Наступне натискання відкриє ілюстрацію залу."
-                      : "Натисни «вперед», щоб переглядати зображення крупним планом."}
-                  </p>
-                ) : (
-                  <>
-                    <p className="room-description">{exhibit.description}</p>
-                    {month && (
-                      <>
-                        <div className="room-metrics">
-                          {metricKeys.map((k) => (
-                            <div key={k}>
-                              <b>{format(month[k])}</b>
-                              <span>{metrics[k]}</span>
-                            </div>
-                          ))}
-                        </div>
-                        {month.sessions === null && (
-                          <p className="metric-note">
-                            Звітні дані ще не внесено.
-                          </p>
-                        )}
-                        {month.highlight && (
-                          <section className="room-events">
-                            <h2>Ключові події</h2>
-                            <ul>
-                              {month.highlight
-                                .split("\n")
-                                .filter(Boolean)
-                                .map((line, i) => (
-                                  <li key={i}>{line}</li>
-                                ))}
-                            </ul>
-                          </section>
-                        )}
-                      </>
-                    )}
-                    {mapRoom && (
-                      <button
-                        className="primary"
-                        onClick={() => goto(step, "map")}
-                      >
-                        <MapPin size={17} /> Відкрити мапу
-                      </button>
-                    )}
-                    {studioRoom && (
-                      <ul className="feature-list">
-                        <li>Навчальні відео та короткі ролики</li>
-                        <li>Інтерв’ю з фахівцями</li>
-                        <li>Онлайн-сесії з мінної небезпеки</li>
-                      </ul>
-                    )}
-                    {vrRoom && (
-                      <ul className="feature-list">
-                        <li>Для підлітків, молоді й дорослих</li>
-                        <li>Заплановано на початок 2027 року</li>
-                      </ul>
-                    )}
-                  </>
-                )}
-              </div>
+            {gallery && (
+              <GalleryPreview
+                photos={photos}
+                onPhoto={openPhoto}
+                onAdd={addPhoto}
+              />
             )}
-            {cover ? (
-              <div className="tour-bottom">
-                <button className="primary tour-start" onClick={() => enter(0)}>
-                  Розпочати перегляд <ArrowRight size={18} />
-                </button>
-                <ExhibitLinks onSelect={enter} />
-              </div>
-            ) : galleryAvailable ? (
-              <div className="tour-tools" aria-label="Ракурс залу">
-                <button aria-pressed={!gallery} onClick={() => goto(step)}>
-                  <DoorOpen size={16} /> Огляд залу
-                </button>
-                <button
-                  aria-pressed={gallery}
-                  onClick={() => goto(step, "wall")}
-                >
-                  <Images size={16} /> Фотостінка
-                </button>
-              </div>
-            ) : null}
-          </div>
-        )}
-        {galleryAvailable && (
-          <PhotoWall photos={photos} onPhoto={openPhoto} onAdd={addPhoto} />
-        )}
-        {chart && (
-          <div className="stage-inner">
-            <DynamicsChart months={data.months} />
-          </div>
-        )}
-        {!inTour && !chart && (
-          <div className="stage-inner">
-            <div className="story" key={step}>
+          </Exhibition>
+          {cover ? (
+            <div className="tour-cover-copy">
               <div className="eyebrow">
-                <i /> ПІДСУМКИ ПЕРІОДУ
+                <i /> ЗВІТ ПРО ДІЯЛЬНІСТЬ
               </div>
               <h1>
-                Висновки<em>.</em>
+                Протимінна
+                <br />
+                <em>діяльність.</em>
               </h1>
+              <p>Харківська обласна організація ТЧХУ</p>
+              <span className="tour-period">
+                <CalendarDays size={16} />
+                {period}
+              </span>
+            </div>
+          ) : chart && !gallery ? (
+            <div className="results-layout">
+              <DynamicsChart
+                key={selectedMonth ?? "period"}
+                months={data.months}
+                initialMonth={selectedMonth}
+              />
+            </div>
+          ) : (
+            <div className="tour-room-copy" key={exhibit.id}>
+              <button className="tour-return" onClick={() => goto(0)}>
+                <ArrowLeft size={16} /> До входу
+              </button>
+              {"date" in exhibit && <p className="room-date">{exhibit.date}</p>}
+              <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
+              {gallery ? (
+                <p className="room-description">
+                  {photos.length
+                    ? "Натисни «вперед», щоб відкрити кожне зображення на весь екран."
+                    : "Тут можна додати фотографії з літнього табору."}
+                </p>
+              ) : (
+                <>
+                  {"description" in exhibit && (
+                    <p className="room-description">{exhibit.description}</p>
+                  )}
+                  {exhibit.id === "map" && (
+                    <div className="room-actions">
+                      <button
+                        className="primary"
+                        onClick={() => goto(step, "dashboard")}
+                      >
+                        Відкрити дашборд <ArrowUpRight size={17} />
+                      </button>
+                      <button
+                        className="secondary"
+                        onClick={() => goto(step, "map")}
+                      >
+                        <MapPin size={17} /> Мапа сесій
+                      </button>
+                    </div>
+                  )}
+                  {exhibit.id === "studio" && (
+                    <ul className="feature-list">
+                      <li>Навчальні відео та короткі ролики</li>
+                      <li>Інтерв’ю з фахівцями</li>
+                      <li>Онлайн-сесії з мінної небезпеки</li>
+                    </ul>
+                  )}
+                  {exhibit.id === "vr" && (
+                    <ul className="feature-list">
+                      <li>Для підлітків, молоді й дорослих</li>
+                      <li>Заплановано на початок 2027 року</li>
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {cover ? (
+            <div className="tour-bottom">
+              <button className="primary tour-start" onClick={() => enter(0)}>
+                Розпочати перегляд <ArrowRight size={18} />
+              </button>
+              <ExhibitLinks onSelect={enter} />
+            </div>
+          ) : galleryAvailable ? (
+            <div className="tour-tools" aria-label="Ракурс залу">
+              <button aria-pressed={!gallery} onClick={() => goto(step)}>
+                <DoorOpen size={16} /> Огляд залу
+              </button>
+              <button aria-pressed={gallery} onClick={() => goto(step, "wall")}>
+                <Images size={16} /> Фотостінка
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {galleryAvailable && (gallery || !chart) && (
+          <PhotoWall photos={photos} onPhoto={openPhoto} onAdd={addPhoto} />
+        )}
+        {chart &&
+          !gallery &&
+          (data.conclusions.length > 0 || data.nextSteps.length > 0) && (
+            <details className="report-findings">
+              <summary>Висновки й наступні кроки</summary>
               <div className="findings">
                 {(
                   [
                     ["Що показав період", data.conclusions],
                     ["Наступні кроки", data.nextSteps],
                   ] as const
-                ).map(([title, items]) => (
-                  <section key={title}>
-                    <h2>{title}</h2>
-                    {items.length ? (
+                )
+                  .filter(([, items]) => items.length)
+                  .map(([title, items]) => (
+                    <section key={title}>
+                      <h2>{title}</h2>
                       <ul>
                         {items.map((item, i) => (
                           <li key={i}>{item}</li>
                         ))}
                       </ul>
-                    ) : (
-                      <p>Очікує на наповнення</p>
-                    )}
-                  </section>
-                ))}
+                    </section>
+                  ))}
               </div>
-              <button className="secondary" onClick={() => goto(0)}>
-                <RotateCcw size={15} /> На обкладинку
-              </button>
-            </div>
-            <div className="figure-wrap">
-              <div className="outlook-visual">
-                <img src="./assets/exhibition/foyer.webp" alt="" />
-                <span>
-                  <MapPin size={16} /> Харківська область · {period}
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+            </details>
+          )}
       </main>
       <footer inert={!!mapScreen}>
         <div className="foot-meta">
@@ -450,14 +395,14 @@ export default function App() {
           </span>
           <div className="nav-arrows">
             <button
-              disabled={step === 0}
+              disabled={step === backward.step && cue === backward.cue}
               aria-label="Попередній розділ"
               onClick={() => move(-1)}
             >
               <ChevronLeft size={19} />
             </button>
             <button
-              disabled={step === chapters.length - 1}
+              disabled={step === forward.step && cue === forward.cue}
               aria-label="Наступний розділ"
               onClick={() => move(1)}
             >
@@ -469,6 +414,7 @@ export default function App() {
           {chapters.map((c, i) => (
             <button
               aria-current={step === i ? "step" : undefined}
+              aria-label={c.title}
               onClick={() => goto(i)}
               key={c.id}
             >
@@ -525,7 +471,7 @@ export default function App() {
                     " · " +
                     (photo + 1) +
                     " / " +
-                    presentedPhotos.length}
+                    photos.length}
               </Dialog.Title>
               <Dialog.Close aria-label="Закрити">
                 <X size={20} />
@@ -581,7 +527,7 @@ export default function App() {
                     disabled={!ready}
                     onClick={() => {
                       useDeck.setState({
-                        editMonth: galleryTab,
+                        editMonth: chart ? (selectedMonth ?? 0) : galleryTab,
                       });
                       open("edit");
                     }}
@@ -646,14 +592,14 @@ export default function App() {
               <div className="photo-show">
                 <img
                   src={photoItem.src}
-                  alt={photoItem.caption || "Фотографія місяця"}
+                  alt={photoItem.caption || "Фотографія залу"}
                 />
                 <p>{photoItem.caption}</p>
                 <div>
                   <button aria-label="Попереднє фото" onClick={() => move(-1)}>
                     <ArrowLeft />
                   </button>
-                  {photo + 1} / {presentedPhotos.length}
+                  {photo + 1} / {photos.length}
                   <button aria-label="Наступне фото" onClick={() => move(1)}>
                     <ArrowRight />
                   </button>

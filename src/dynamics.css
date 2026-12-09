@@ -1,287 +1,280 @@
-.results-stage .stage-inner {
-  display: block;
-  width: 100%;
-  max-width: 1350px;
-  min-width: 0;
-  padding-block: clamp(20px, 5vh, 56px);
+.tour-room.tour-results {
+  height: auto;
+  min-height: clamp(535px, 67svh, 790px);
+  display: grid;
+  align-items: center;
 }
-
+.tour-room.tour-results .ex-gradient {
+  background:
+    linear-gradient(
+      90deg,
+      #0d151d 2%,
+      #0d151df5 32%,
+      #0d151d96 56%,
+      transparent 74%
+    ),
+    linear-gradient(0deg, #0d151dce, transparent 28%);
+}
+.results-layout {
+  z-index: 1;
+  width: min(62%, 980px);
+  padding: clamp(25px, 4vw, 56px) var(--edge);
+}
+.tour-results:has(.tour-tools) .results-layout {
+  padding-bottom: 65px;
+}
 .dynamics-card {
-  --axis-gutter: 46px;
-  --chart-right: 25px;
-  --month-width: 50px;
-  --chart-cyan: #76dded;
-  padding: clamp(18px, 3vw, 38px);
-  border: 1px solid #315263;
-  border-radius: 20px;
-  color: #e6f2fa;
-  background: radial-gradient(
-    ellipse at 40% 0%,
-    #152e3b 0%,
-    #111f2b 44%,
-    #0d1722 84%
-  );
-  box-shadow:
-    0 20px 56px #080f1870,
-    inset 0 1px #79cbe518;
+  --divider: #a4aaa535;
+  --muted-text: #b7c8c5;
+  border-top: 1px solid var(--divider);
+  color: #edf3ed;
 }
-
-.dynamics-head,
-.dynamics-summary,
-.dynamics-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 14px;
+.dynamics-head {
+  padding-top: 14px;
 }
-
-.dynamics-kicker {
-  margin: 0 0 8px;
-  color: #9ebbcf;
-  font-size: 11px;
-  font-weight: 690;
-  letter-spacing: 0.15em;
+.dynamics-period {
+  color: var(--accent);
+  margin: 0 0 9px;
+  font:
+    600 11px "Courier New",
+    monospace;
   text-transform: uppercase;
+  letter-spacing: 0.11em;
 }
-
 .dynamics-head h1 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 39px);
-  line-height: 1.08;
-  letter-spacing: -0.045em;
+  font-size: clamp(35px, 4.25vw, 73px);
+  letter-spacing: -0.065em;
+  line-height: 1;
+  font-weight: 650;
 }
-
-.dynamics-period {
-  margin: 8px 0 0;
-  color: #a5b9cb;
-  font-size: 13px;
-}
-
 .dynamics-options {
   display: flex;
-  max-width: 100%;
-  padding: 4px;
-  gap: 3px;
-  border: 1px solid #2e4559;
-  border-radius: 9px;
-  background: #0d1721c4;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  border-bottom: 1px solid var(--divider);
 }
-
-.dynamics-options button,
-.dynamics-months button {
-  min-height: 36px;
-  padding: 6px 11px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #aec4d4;
-  font-size: 12px;
-  font-weight: 580;
-  line-height: 1.1;
+.dynamics-options button {
+  justify-content: start;
+  padding: 6px 1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-text);
+  font-size: 13px;
 }
-
-.dynamics-options button[aria-pressed="true"],
-.dynamics-months button[aria-pressed="true"] {
-  border-color: #4c8aa0;
-  color: #c3f4ff;
-  background: #15313f;
+.dynamics-options button[aria-pressed="true"] {
+  color: var(--accent);
+  font-weight: 650;
+  border-bottom-color: var(--accent);
 }
-
-.dynamics-summary {
-  margin-top: clamp(18px, 3.7vh, 35px);
+.dynamics-summary > div {
+  display: flex;
   align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
 }
-
 .dynamics-summary strong {
-  display: inline-block;
-  margin-right: 12px;
-  font-size: clamp(27px, 3.4vw, 43px);
+  color: #edf3ed;
+  font-size: clamp(29px, 3vw, 46px);
+  line-height: 1;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: -0.05em;
 }
-
 .dynamics-summary span,
-.dynamics-footer {
+.dynamics-footer p {
+  color: var(--muted-text);
   font-size: 12px;
-  color: #adc1d2;
+  line-height: 1.5;
 }
-
-.dynamics-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.dynamics-legend i {
-  width: 19px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--chart-cyan);
-  box-shadow: 0 0 9px #65e3f76e;
-}
-
 .dynamics-chart {
   position: relative;
-  height: clamp(190px, 36vh, 440px);
-  margin: clamp(35px, 6vh, 65px) var(--chart-right) 0 var(--axis-gutter);
+  height: clamp(130px, 21vh, 245px);
+  margin: 28px 0 0;
 }
-
 .dynamics-grid,
-.dynamics-plot,
-.dynamics-plot canvas {
+.dynamics-plot {
   position: absolute;
-  inset: 0;
+  inset: 0 7% 0 max(41px, 9%);
+}
+.dynamics-grid > div {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--divider);
+}
+.dynamics-grid span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.58em;
+  white-space: nowrap;
+  color: var(--muted-text);
+  font:
+    11px "Courier New",
+    monospace;
+}
+.dynamics-plot canvas {
+  display: block;
   width: 100%;
   height: 100%;
 }
-
-.dynamics-grid > div {
-  position: absolute;
-  width: 100%;
-  border-top: 1px dashed #91b4c435;
-}
-
-.dynamics-grid span {
-  position: absolute;
-  right: calc(100% + 12px);
-  transform: translateY(-50%);
-  color: #a1b9cb;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .dynamics-marker {
   position: absolute;
-  display: block;
-  width: 25px;
-  height: 25px;
-  padding: 0;
-  border: 0;
+  translate: -50% -50%;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: transparent;
-  transform: translate(-50%, -50%);
+  color: #e9f4ec;
 }
-
-.dynamics-marker::after {
-  position: absolute;
-  inset: 6px;
-  border: 2px solid #78e9fa;
-  border-radius: 50%;
-  background: #e0fcff;
-  box-shadow: 0 0 10px #49dafec4;
+.dynamics-marker::before {
   content: "";
+  width: 9px;
+  height: 9px;
+  background: #152a25;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
 }
-
-.dynamics-marker:is(:hover, :focus-visible, [aria-pressed="true"])::after {
-  inset: 4px;
-  box-shadow:
-    0 0 0 4px #58dfff38,
-    0 0 14px #49dafeba;
+.dynamics-marker:is(:hover, :focus-visible, [aria-pressed="true"])::before {
+  background: var(--accent);
 }
-
 .dynamics-marker span {
   position: absolute;
-  left: 50%;
-  bottom: 27px;
-  transform: translateX(-50%);
-  color: #b9e4ed;
-  font-size: 12px;
-  font-weight: 590;
+  bottom: 25px;
   white-space: nowrap;
+  font:
+    700 12px "Courier New",
+    monospace;
 }
-
 .dynamics-tooltip {
   position: absolute;
   z-index: 1;
+  translate: -50%;
   display: grid;
-  gap: 4px;
-  width: max-content;
-  min-width: 144px;
-  max-width: 176px;
-  padding: 9px 12px;
-  border: 1px solid #39748a;
-  border-radius: 8px;
-  color: #ebf9ff;
-  background: #102230;
-  box-shadow: 0 6px 20px #050c1670;
-  transform: translateX(-50%);
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid #80ac9c;
+  border-radius: 4px;
+  color: #e5eee8;
+  background: #142721;
   pointer-events: none;
-}
-
-.dynamics-tooltip span {
   font-size: 11px;
 }
 .dynamics-tooltip strong {
-  color: #b5f3fb;
-  font-size: 14px;
+  color: var(--accent);
 }
-
 .dynamics-months {
+  position: relative;
+  height: 35px;
+  margin-inline: max(41px, 9%) 7%;
+}
+.dynamics-months button {
+  position: absolute;
+  inset-block: 0;
+  translate: -50%;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 620;
+  color: #d2ded7;
+}
+.dynamics-months button span {
+  border-bottom: 1px solid transparent;
+  padding: 4px 3px;
+}
+.dynamics-months button[aria-pressed="true"] span,
+.dynamics-months button:hover span {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+.dynamics-months button:focus-visible span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.dynamics-months button[data-empty] {
+  color: #a4b0ad;
+}
+.dynamics-month-short {
+  display: none;
+}
+.dynamics-footer {
+  border-top: 1px solid var(--divider);
+  padding: 9px 0 0;
   display: flex;
   justify-content: space-between;
-  margin: 24px max(0px, calc(var(--chart-right) - var(--month-width) / 2)) 19px
-    max(0px, calc(var(--axis-gutter) - var(--month-width) / 2));
-}
-
-.dynamics-months button {
-  min-width: var(--month-width);
-  border-color: #243c50;
-  background: #142535;
-}
-
-.dynamics-months button[data-empty]:not([aria-pressed="true"]) {
-  border-style: dashed;
-  color: #a1b2c2;
-  background: transparent;
-}
-
-.dynamics-footer {
-  align-items: center;
-  padding-top: 11px;
-  border-top: 1px solid #2b4253;
-}
-
-.dynamics-footer p {
-  margin: 0;
+  align-items: start;
+  gap: 10px;
 }
 .dynamics-footer button {
-  min-height: 34px;
-  padding: 4px 0 4px 8px;
-  color: #b1e5f2;
+  font-size: 11px;
+  color: var(--accent);
   white-space: nowrap;
+  padding: 3px 0;
 }
-
-@media (max-width: 560px) {
-  .results-stage .stage-inner {
-    padding-inline: 12px;
+.dynamics-month-detail {
+  margin-top: 10px;
+  padding: 11px 0 0;
+  border-top: 1px solid var(--divider);
+}
+.dynamics-month-detail dl {
+  display: flex;
+  gap: clamp(14px, 4.5vw, 62px);
+}
+.dynamics-month-detail dt {
+  color: var(--muted-text);
+  font-size: 11px;
+}
+.dynamics-month-detail dd {
+  margin: 1px 0 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.dynamics-month-detail section {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dynamics-month-detail h2 {
+  font-size: 12px;
+  color: var(--accent);
+  margin: 0 0 3px;
+}
+.dynamics-month-detail ul {
+  list-style: disc;
+  padding-left: 16px;
+}
+.report-findings {
+  background: #0d151d;
+  color: #deece6;
+  padding: 16px var(--edge);
+}
+.report-findings summary {
+  cursor: pointer;
+}
+.report-findings .findings {
+  padding-top: 12px;
+}
+@media (max-width: 1100px) {
+  .dynamics-month-name {
+    display: none;
   }
-  .dynamics-card {
-    --axis-gutter: 33px;
-    --chart-right: 20px;
-    --month-width: 40px;
+  .dynamics-month-short {
+    display: inline;
   }
-  .dynamics-head {
-    flex-direction: column;
+}
+@media (max-width: 760px) {
+  .tour-room.tour-results .ex-world {
+    order: 0;
+    height: clamp(205px, 30svh, 310px);
   }
-  .dynamics-summary {
-    gap: 4px;
+  .tour-room.tour-results .ex-gradient {
+    background: linear-gradient(0deg, #0d151d, transparent 45%);
   }
-  .dynamics-summary strong {
-    display: block;
+  .results-layout {
+    width: 100%;
+    padding: 10px var(--edge) 20px;
   }
-  .dynamics-summary span,
-  .dynamics-footer {
-    font-size: 11px;
-  }
+  .dynamics-months button,
   .dynamics-grid span {
-    right: calc(100% + 7px);
-    font-size: 9px;
+    font-size: 10px;
   }
-  .dynamics-months button {
-    min-height: 33px;
-    padding-inline: 6px;
+  .dynamics-marker span {
     font-size: 11px;
   }
 }

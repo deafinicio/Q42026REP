@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { exhibits, period } from "./exhibits";
+import { months as calendar, period } from "./exhibits";
 import { format, metrics, type Metric, type Month } from "./report";
 import "./dynamics.css";
 
@@ -26,6 +26,7 @@ function drawCurve(
   canvas: HTMLCanvasElement,
   values: (number | null)[],
   max: number,
+  accent: string,
 ) {
   const { width, height } = canvas.getBoundingClientRect();
   const ctx = canvas.getContext("2d");
@@ -37,11 +38,11 @@ function drawCurve(
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
 
   const gradient = ctx.createLinearGradient(0, 0, 0, height);
-  gradient.addColorStop(0, "#46deff42");
-  gradient.addColorStop(1, "#46deff03");
+  gradient.addColorStop(0, `color-mix(in srgb, ${accent} 18%, transparent)`);
+  gradient.addColorStop(1, "transparent");
   ctx.fillStyle = gradient;
-  ctx.strokeStyle = "#65e3f7";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
   ctx.lineJoin = "round";
 
   // Each contiguous run gets its own line and area. Unknown months stay open.
@@ -68,9 +69,15 @@ function drawCurve(
   }
 }
 
-export function DynamicsChart({ months }: { months: Month[] }) {
+export function DynamicsChart({
+  months,
+  initialMonth,
+}: {
+  months: Month[];
+  initialMonth: number | null;
+}) {
   const [metric, setMetric] = useState<Metric>("participants");
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(initialMonth);
   const [preview, setPreview] = useState<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const values = months.map((month) => month[metric]);
@@ -79,7 +86,8 @@ export function DynamicsChart({ months }: { months: Month[] }) {
   const selectedValues = (
     selected === null ? values : [values[selected]]
   ).filter((value): value is number => value !== null);
-  const point = preview ?? selected;
+  const selectedMonth = selected === null ? null : months[selected];
+  const point = preview;
   const x = (index: number) => (100 * index) / Math.max(1, months.length - 1);
 
   let summary = format(null);
@@ -96,11 +104,13 @@ export function DynamicsChart({ months }: { months: Month[] }) {
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const accent = getComputedStyle(canvas).getPropertyValue("--accent").trim();
     const redraw = () =>
       drawCurve(
         canvas,
         months.map((month) => month[metric]),
         max,
+        accent,
       );
     redraw();
     const observer = new ResizeObserver(redraw);
@@ -112,25 +122,24 @@ export function DynamicsChart({ months }: { months: Month[] }) {
     <section className="dynamics-card" aria-labelledby="dynamics-title">
       <div className="dynamics-head">
         <div>
-          <p className="dynamics-kicker">Динаміка</p>
-          <h1 id="dynamics-title">Робота в цифрах</h1>
           <p className="dynamics-period">{period}</p>
+          <h1 id="dynamics-title">Робота в цифрах</h1>
         </div>
-        <div className="dynamics-options" role="group" aria-label="Показник">
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={metric === option}
-              onClick={() => {
-                setMetric(option);
-                setPreview(null);
-              }}
-            >
-              {metrics[option]}
-            </button>
-          ))}
-        </div>
+      </div>
+      <div className="dynamics-options" role="group" aria-label="Показник">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={metric === option}
+            onClick={() => {
+              setMetric(option);
+              setPreview(null);
+            }}
+          >
+            {metrics[option]}
+          </button>
+        ))}
       </div>
       <div className="dynamics-summary">
         <div aria-live="polite">
@@ -138,16 +147,12 @@ export function DynamicsChart({ months }: { months: Month[] }) {
           <span>
             {unit[metric]} ·{" "}
             {selected !== null
-              ? exhibits[selected].title.toLowerCase()
+              ? calendar[selected].title.toLowerCase()
               : metric === "communities"
                 ? "на місяць"
                 : "за місяці з даними"}
           </span>
         </div>
-        <span className="dynamics-legend">
-          <i aria-hidden="true" />
-          {metric === "participants" ? "Охоплення" : metrics[metric]}
-        </span>
       </div>
       <div className="dynamics-chart">
         <div className="dynamics-grid" aria-hidden="true">
@@ -170,7 +175,7 @@ export function DynamicsChart({ months }: { months: Month[] }) {
                   type="button"
                   className="dynamics-marker"
                   key={months[index].id}
-                  aria-label={`${exhibits[index].title} 2026: ${format(value)} ${unit[metric]}`}
+                  aria-label={`${calendar[index].title} 2026: ${format(value)} ${unit[metric]}`}
                   aria-pressed={selected === index}
                   style={{
                     left: `${x(index)}%`,
@@ -195,7 +200,7 @@ export function DynamicsChart({ months }: { months: Month[] }) {
                 top: `clamp(-22px, calc(${100 * (1 - values[point]! / max)}% - 76px), 100%)`,
               }}
             >
-              <span>{exhibits[point].title} 2026</span>
+              <span>{calendar[point].title} 2026</span>
               <strong>
                 {format(values[point])} {unit[metric]}
               </strong>
@@ -210,8 +215,9 @@ export function DynamicsChart({ months }: { months: Month[] }) {
             key={month.id}
             aria-pressed={selected === index}
             data-empty={values[index] === null || undefined}
+            style={{ left: `${x(index)}%` }}
             aria-label={
-              exhibits[index].title +
+              calendar[index].title +
               (values[index] === null ? " · даних ще немає" : "")
             }
             onClick={() => {
@@ -219,7 +225,10 @@ export function DynamicsChart({ months }: { months: Month[] }) {
               setPreview(null);
             }}
           >
-            {exhibits[index].title.slice(0, 3)}
+            <span className="dynamics-month-name">{calendar[index].title}</span>
+            <span className="dynamics-month-short" aria-hidden="true">
+              {calendar[index].title.slice(0, 3)}
+            </span>
           </button>
         ))}
       </div>
@@ -241,6 +250,31 @@ export function DynamicsChart({ months }: { months: Month[] }) {
           Увесь період <ArrowUpRight size={14} />
         </button>
       </div>
+      {selectedMonth && (
+        <div className="dynamics-month-detail">
+          <dl>
+            {options.map((key) => (
+              <div key={key}>
+                <dt>{metrics[key]}</dt>
+                <dd>{format(selectedMonth[key])}</dd>
+              </div>
+            ))}
+          </dl>
+          {selectedMonth.highlight && (
+            <section>
+              <h2>Ключові події</h2>
+              <ul>
+                {selectedMonth.highlight
+                  .split("\n")
+                  .filter(Boolean)
+                  .map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
     </section>
   );
 }

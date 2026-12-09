@@ -2,14 +2,12 @@ import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { rooms } from "./exhibits";
 import { makeWorld, roomX, type ExhibitHit } from "./exhibition-world";
-import type { Photo } from "./report";
 
 export type TourView = {
-  month: number;
+  room: number;
   gallery: boolean;
   motion: boolean;
   paused: boolean;
-  photos: Photo[];
 };
 type Pose = { eye: T.Vector3; target: T.Vector3; fov: number };
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -20,12 +18,12 @@ const pose = (eye: T.Vector3, target: T.Vector3, fov: number): Pose => ({
 });
 
 function viewPose(
-  month: number,
+  room: number,
   gallery: boolean,
   narrow: boolean,
   aspect: number,
 ) {
-  if (month < 0) {
+  if (room < 0) {
     const fov = narrow ? 52 : 43;
     const depth = Math.max(
       23,
@@ -34,21 +32,22 @@ function viewPose(
     );
     return pose(v(0, 3.2, depth), v(0, narrow ? 2.15 : 2.86, 0), fov);
   }
-  const x = roomX(month);
+  const x = roomX(room);
   if (gallery)
     return pose(
       v(x + 0.2, 2.5, -2.8),
       v(x + 4.1, 2.32, narrow ? -2.8 : -3.85),
       narrow ? 63 : 48,
     );
+  const analytics = rooms[room].id === "results";
   return pose(
-    v(x + (narrow ? 0 : -1.42), 2.67, -0.62),
-    v(x + (narrow ? 0 : -2.27), 2.08, -8.02),
-    narrow ? 56 : 44,
+    v(x + (narrow ? 0 : -1.35), 2.76, -0.65),
+    v(x + (narrow ? 0.15 : analytics ? -3.25 : -2.24), 2.03, -8.1),
+    narrow ? 54 : 42,
   );
 }
-function gate(month: number, inside: boolean) {
-  const x = roomX(month);
+function gate(room: number, inside: boolean) {
+  const x = roomX(room);
   const z = inside ? 0.38 : 4.4;
   return pose(v(x, 2.04, z), v(x, 2.02, z - 8), 43);
 }
@@ -118,9 +117,8 @@ export async function openExhibition(
     transition: ReturnType<typeof flight> | null = null;
   let started = 0,
     duration = 1100,
-    lastMonth = -2,
+    lastRoom = -2,
     lastGallery = false,
-    lastPhoto: Photo[] | undefined,
     lastFrame = 0,
     slow = 0,
     needsRender = true,
@@ -184,7 +182,7 @@ export async function openExhibition(
     signal.addEventListener("abort", dispose, { once: true });
     const pointer = (event: MouseEvent) => {
       if (!seen || transition) return;
-      const { month, gallery } = state(),
+      const { room } = state(),
         bounds = canvas.getBoundingClientRect();
       ray.setFromCamera(
         new T.Vector2(
@@ -193,57 +191,48 @@ export async function openExhibition(
         ),
         camera,
       );
-      const items =
-        month < 0
-          ? world.hits
-          : gallery
-            ? world.rooms[month].frames.map((f) => f.mesh)
-            : [];
-      const hit = ray.intersectObjects(items, false)[0]?.object.userData.hit;
+      if (room >= 0) return;
+      const hit = ray.intersectObjects(world.hits, false)[0]?.object.userData
+        .hit;
       if (hit) onHit(hit);
     };
     canvas.addEventListener("click", pointer, { signal });
     function draw(now: number) {
       if (finished || signal.aborted) return;
       try {
-        const { month, gallery, photos, motion, paused } = state();
+        const { room, gallery, motion, paused } = state();
         if (!paused && !(document.hidden && seen)) {
           const frameTime = now - lastFrame;
           lastFrame = now;
-          if (month >= 0 && lastPhoto !== photos) {
-            world.setPhotos(month, photos);
-            lastPhoto = photos;
-            needsRender = true;
-          }
-          if (lastMonth !== month || lastGallery !== gallery) {
-            const target = viewPose(month, gallery, narrow, camera.aspect);
-            if (!seen || !motion || lastMonth === -2) {
+          if (lastRoom !== room || lastGallery !== gallery) {
+            const target = viewPose(room, gallery, narrow, camera.aspect);
+            if (!seen || !motion || lastRoom === -2) {
               current = target;
               transition = null;
             } else {
               waypoints = [current];
-              if (month !== lastMonth) {
-                if (lastMonth >= 0)
-                  waypoints.push(gate(lastMonth, true), gate(lastMonth, false));
-                if (month >= 0)
-                  waypoints.push(gate(month, false), gate(month, true));
+              if (room !== lastRoom) {
+                if (lastRoom >= 0)
+                  waypoints.push(gate(lastRoom, true), gate(lastRoom, false));
+                if (room >= 0)
+                  waypoints.push(gate(room, false), gate(room, true));
               }
               waypoints.push(target);
               transition = flight(waypoints);
               started = now;
               duration =
-                month >= 0 && lastMonth >= 0 && month !== lastMonth
+                room >= 0 && lastRoom >= 0 && room !== lastRoom
                   ? 2320
-                  : month === lastMonth
+                  : room === lastRoom
                     ? 1050
                     : 1600;
             }
-            lastMonth = month;
+            lastRoom = room;
             lastGallery = gallery;
             needsRender = true;
           }
           if (layoutDirty) {
-            const target = viewPose(month, gallery, narrow, camera.aspect);
+            const target = viewPose(room, gallery, narrow, camera.aspect);
             if (transition) {
               waypoints[waypoints.length - 1] = target;
               transition = flight(waypoints);
@@ -270,8 +259,8 @@ export async function openExhibition(
             camera.updateProjectionMatrix();
             world.rooms.forEach(({ group }, i) => {
               group.visible =
-                month < 0 ||
-                i === month ||
+                room < 0 ||
+                i === room ||
                 (!!transition && Math.abs(roomX(i) - current.eye.x) < 32);
             });
             renderer.render(world.scene, camera);

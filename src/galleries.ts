@@ -1,10 +1,10 @@
-import { exhibits } from "./exhibits";
+import { months } from "./exhibits";
 import type { Photo, Report } from "./report";
 
 export const featureGalleryIds = ["studio", "vr"] as const;
 export type FeatureGallery = (typeof featureGalleryIds)[number];
 
-const featurePhotos: Record<FeatureGallery, Photo[]> = {
+const builtInPhotos: Record<FeatureGallery, Photo[]> = {
   studio: [
     {
       src: "assets/exhibition/studio-concept.webp",
@@ -28,35 +28,35 @@ const featurePhotos: Record<FeatureGallery, Photo[]> = {
   ],
 };
 
-export function hasGallery(id: string) {
-  return exhibits.some((room) => room.id === id) || isFeatureGallery(id);
-}
-
 export function isFeatureGallery(id: string): id is FeatureGallery {
   return id === "studio" || id === "vr";
 }
 
-const emptyPhotos: Photo[] = [];
-const illustratedRooms = Object.fromEntries(
-  [...exhibits.map((room) => room.id), ...featureGalleryIds].map((id) => [
-    id,
-    [
-      {
-        src: `assets/exhibition/${id}.webp`,
-        caption: "Ілюстрація залу · фото ще не додано",
-      },
-    ],
-  ]),
-);
-
-export function galleryPhotos(id: string, report: Report): Photo[] {
-  if (isFeatureGallery(id))
-    return report.featurePhotos?.[id] ?? featurePhotos[id];
-  return report.months.find((month) => month.id === id)?.photos ?? emptyPhotos;
+export function featurePhotos(id: FeatureGallery, report: Report): Photo[] {
+  return report.featurePhotos?.[id] ?? builtInPhotos[id];
 }
 
-export function presentationPhotos(id: string, report: Report): Photo[] {
-  const photos = galleryPhotos(id, report);
-  if (photos.length || !hasGallery(id)) return photos;
-  return illustratedRooms[id];
+const emptyPhotos: Photo[] = [];
+export function galleryPhotos(id: string, report: Report): Photo[] {
+  if (id === "camp") return report.months[0].photos;
+  if (id === "results")
+    return report.months.slice(1, 4).flatMap((month) => month.photos);
+  if (id === "studio")
+    return [...report.months[4].photos, ...featurePhotos(id, report)];
+  if (id === "vr") return featurePhotos(id, report);
+  return emptyPhotos;
+}
+
+export function hasGallery(id: string, report: Report) {
+  return (
+    id === "camp" ||
+    isFeatureGallery(id) ||
+    (id === "results" && galleryPhotos(id, report).length > 0)
+  );
+}
+
+export function galleryEditorTab(id: string) {
+  if (isFeatureGallery(id))
+    return months.length + featureGalleryIds.indexOf(id);
+  return id === "results" ? 1 : 0;
 }

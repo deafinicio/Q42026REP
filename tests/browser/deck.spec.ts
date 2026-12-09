@@ -7,35 +7,30 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
     "Протимінна",
   );
   await page.getByRole("button", { name: "Розпочати перегляд" }).click();
-  await expect(page).toHaveURL(/#august$/);
+  await expect(page).toHaveURL(/#results$/);
   await page.keyboard.press("PageDown");
-  await expect(page).toHaveURL(/#august\/wall$/);
+  await expect(page).toHaveURL(/#camp$/);
   await page.keyboard.press("PageDown");
-  await expect(
-    page.getByRole("dialog").getByRole("img", { name: /Ілюстрація залу/ }),
-  ).toBeVisible();
-  const photoRect = await page.getByRole("dialog").boundingBox();
-  expect(photoRect?.width).toBe(page.viewportSize()?.width);
-  expect(photoRect?.height).toBe(page.viewportSize()?.height);
-  await page.keyboard.press("Space");
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Робота з громадами",
-  );
+  await expect(page).toHaveURL(/#camp\/wall$/);
+  await page.keyboard.press("PageDown");
+  await expect(page).toHaveURL(/#map$/);
   await page.keyboard.press("End");
+  await expect(page).toHaveURL(/#vr$/);
   await expect(
     page.getByRole("button", { name: "Наступний розділ" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Зміст", exact: true }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /Динаміка/ })
+    .getByRole("button", { name: /Статистика/ })
     .click();
   await expect(page.getByTestId("dynamics-total")).toHaveText("3 467");
   const plot = page.getByRole("group", { name: "Учасники за місяцями" });
   await expect(plot.getByRole("button")).toHaveCount(4);
   await plot.getByRole("button", { name: /Вересень 2026: 876/ }).click();
   await expect(page.getByTestId("dynamics-total")).toHaveText("876");
+  await expect(page.getByText("Ключові події")).toBeVisible();
+  await expect(page.getByText(/63 учнів/)).toBeVisible();
   await page.getByRole("button", { name: "Сесії", exact: true }).click();
   await expect(page.getByTestId("dynamics-total")).toHaveText("41");
   await page.getByRole("button", { name: "Увесь період" }).click();
@@ -51,7 +46,6 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.getByRole("button", { name: "Громади", exact: true }).click();
   await expect(page.getByText(/повторюватися/)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.keyboard.press("Home");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -69,7 +63,11 @@ test("local values survive reload", async ({ page }) => {
   await page.goto("./#august");
   await page.reload();
   await expect(page.getByText("Перевірка редактора")).toBeVisible();
-  await expect(page.locator(".room-metrics b").first()).toHaveText("0");
+  await expect(page.locator(".dynamics-month-detail dd")).toHaveText([
+    "830",
+    "0",
+    "3",
+  ]);
 });
 test("offline without graphics acceleration", async ({ page, context }) => {
   await page.addInitScript(() => {
@@ -83,7 +81,7 @@ test("offline without graphics acceleration", async ({ page, context }) => {
   await page.reload();
   await page.getByRole("button", { name: "Розпочати перегляд" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Безпечна поведінка",
+    "Робота в цифрах",
   );
   await expect(page.locator(".ex-poster")).toBeVisible();
 });
@@ -106,40 +104,32 @@ test("baked scene is visually stable across navigation", async ({ page }) => {
     scale: "css",
   });
 });
-test("five monthly entrances and photo walls work before and after a photo is added", async ({
-  page,
-}) => {
+test("five themed entrances and editable camp photos", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  const entrances = page.getByRole("navigation", { name: "Зали виставки" });
+  await expect(entrances.getByRole("button")).toHaveCount(5);
   for (const [title, id, theme] of [
-    ["Серпень", "august", "Безпечна поведінка"],
-    ["Вересень", "september", "Робота з громадами"],
-    ["Жовтень", "october", "Підготовка команди"],
-    ["Листопад", "november", "Навчальні матеріали й стратегія"],
-    ["Грудень", "december", "Запуск освітньої студії"],
+    ["Статистика", "results", "Робота в цифрах"],
+    ["Літній табір", "camp", "Regional Summer Camp 2026"],
+    ["Дашборд", "map", "Дашборд і мапа сесій"],
+    ["Цифровий освітній простір", "studio", "Цифровий освітній простір"],
+    ["VR-ігри", "vr", "Навчальні ігри у VR"],
   ]) {
-    await page
+    await entrances
       .getByRole("button", { name: "Увійти в зал · " + title, exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp("#" + id + "$"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(theme);
-    await expect(page.locator(".ex-photo-grid .empty")).toHaveCount(3);
-    await page.getByRole("button", { name: "Фотостінка", exact: true }).click();
-    await expect(page.locator(".ex-world")).toHaveAttribute(
-      "data-view",
-      "gallery",
-    );
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Фотостінка",
-    );
-    await page.getByRole("button", { name: "До входу" }).click();
+    await expect(page.locator(".ex-world")).toHaveAttribute("data-exhibit", id);
+    await page.keyboard.press("Home");
   }
-  await page
-    .getByRole("button", { name: "Увійти в зал · Листопад", exact: true })
+  await entrances
+    .getByRole("button", { name: "Увійти в зал · Літній табір", exact: true })
     .click();
   await page.getByRole("button", { name: "Додати фото", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Листопад", exact: true }).last(),
+    page.getByRole("button", { name: "Серпень", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const image = {
     name: "sample.png",
@@ -156,7 +146,15 @@ test("five monthly entrances and photo walls work before and after a photo is ad
     .getByRole("textbox", { name: "Підпис фото 1" })
     .fill("Тестове фото");
   await page.getByRole("button", { name: "Зберегти чернетку" }).click();
-  await page.getByRole("button", { name: "Відкрити фото 1" }).click();
+  await page.getByRole("button", { name: "Фотостінка", exact: true }).click();
+  await expect(page.locator(".ex-world")).toHaveAttribute(
+    "data-view",
+    "gallery",
+  );
+  await page
+    .getByRole("group", { name: "Фотостінка" })
+    .getByRole("button", { name: "Тестове фото" })
+    .click();
   await expect(
     page.getByRole("dialog").getByRole("img", { name: "Тестове фото" }),
   ).toBeVisible();
@@ -168,7 +166,7 @@ test("clicker advances through all photos then the live map, dashboard, studio a
   await page.route("**/report.json", async (route) => {
     const response = await route.fetch();
     const data = await response.json();
-    data.months[4].photos = Array.from({ length: 4 }, (_, i) => ({
+    data.months[0].photos = Array.from({ length: 4 }, (_, i) => ({
       src: "assets/exhibition/studio.webp",
       caption: "Кадр " + (i + 1),
     }));
@@ -187,13 +185,13 @@ test("clicker advances through all photos then the live map, dashboard, studio a
       body: "<h1>Аналітика</h1>",
     }),
   );
-  await page.goto("./#december");
+  await page.goto("./#camp");
   await expect(
-    page.getByText("Облаштували й запустили Цифровий освітній простір.", {
-      exact: true,
-    }),
+    page.getByRole("heading", { name: "Regional Summer Camp 2026" }),
   ).toBeVisible();
-  await expect(page.getByText("Звітні дані ще не внесено.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Відкрити фото 4" }),
+  ).toBeVisible();
   const next = () => page.keyboard.press("PageDown");
   const prev = () => page.keyboard.press("PageUp");
   await next();
@@ -206,6 +204,9 @@ test("clicker advances through all photos then the live map, dashboard, studio a
       page.getByRole("dialog").getByRole("img", { name: "Кадр " + i }),
     ).toBeVisible();
   }
+  const photoRect = await page.getByRole("dialog").boundingBox();
+  expect(photoRect?.width).toBe(page.viewportSize()?.width);
+  expect(photoRect?.height).toBe(page.viewportSize()?.height);
   await prev();
   await expect(
     page.getByRole("dialog").getByRole("img", { name: "Кадр 3" }),
@@ -213,7 +214,7 @@ test("clicker advances through all photos then the live map, dashboard, studio a
   await next();
   await next();
   await expect(
-    page.getByRole("heading", { name: "Мапа сесій", exact: true }),
+    page.getByRole("heading", { name: "Дашборд і мапа сесій", exact: true }),
   ).toBeVisible();
   await next();
   await expect(
@@ -248,7 +249,7 @@ test("clicker advances through all photos then the live map, dashboard, studio a
 
   await next();
   await expect(
-    page.getByRole("heading", { name: "Навчальна VR-гра", exact: true }),
+    page.getByRole("heading", { name: "Навчальні ігри у VR", exact: true }),
   ).toBeVisible();
   await next();
   await expect(page).toHaveURL(/#vr\/wall$/);
@@ -262,6 +263,8 @@ test("clicker advances through all photos then the live map, dashboard, studio a
       .getByRole("dialog")
       .getByRole("img", { name: /Ілюстрація віртуального маршруту/ }),
   ).toBeVisible();
+  await next();
+  await expect(page).toHaveURL(/#vr\/photo-2$/);
 });
 test("clicker works with focus inside the same-origin map and dashboard", async ({
   page,
@@ -353,15 +356,15 @@ test("the 3D portal starts a camera flight and arrives inside the room", async (
   const canvas = world.locator("canvas");
   const box = (await canvas.boundingBox())!;
   await canvas.click({
-    position: { x: box.width * 0.21, y: box.height * 0.54 },
+    position: { x: box.width * 0.32, y: box.height * 0.54 },
   });
-  await expect(page).toHaveURL(/#september$/);
+  await expect(page).toHaveURL(/#camp$/);
   await expect(canvas).toHaveAttribute("data-moving", "true");
   await expect(canvas).not.toHaveAttribute("data-moving", "true", {
     timeout: 6000,
   });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Робота з громадами",
+    "Regional Summer Camp 2026",
   );
   await page.getByRole("button", { name: "Фотостінка", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-moving", "true");
