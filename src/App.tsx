@@ -28,6 +28,8 @@ import {
   Download,
   Pencil,
   RotateCcw,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { chapters, monthFromHash } from "./report";
 import { DynamicsChart } from "./DynamicsChart";
@@ -40,7 +42,9 @@ import {
 } from "./Exhibition";
 import { rooms, period } from "./exhibits";
 import { MapScreen } from "./MapScreen";
-import { galleryEditorTab, galleryPhotos, hasGallery } from "./galleries";
+import { galleryPhotos, hasGallery } from "./galleries";
+import { t, bilingual, usePreferences } from "./i18n";
+import { slideCopy } from "./slide-content";
 import { nextPosition, normalizeCue, photoIndex } from "./tour";
 const Editor = lazy(() => import("./Editor"));
 const Studio = lazy(() => import("./Studio"));
@@ -61,16 +65,27 @@ class StudioBoundary extends Component<
   render() {
     return this.state.failed ? (
       <p>
-        Цей режим потребує WebGL 2. Закрийте майстерню, щоб повернутися до
-        звіту.
+        {t(
+          "Цей режим потребує WebGL 2. Закрийте майстерню, щоб повернутися до звіту.",
+        )}
       </p>
     ) : (
       this.props.children
     );
   }
 }
+export const lightAccent = (id: string) =>
+  ({
+    results: "#006b82",
+    camp: "#8b5c0a",
+    map: "#006b82",
+    safety: "#245cbe",
+    studio: "#6850b6",
+    vr: "#a14868",
+  })[id] ?? "#006b82";
 const pad = (n: number) => String(n).padStart(2, "0");
 export default function App() {
+  const { language, theme, setLanguage, setTheme } = usePreferences();
   const {
     step,
     cue: rawCue,
@@ -97,7 +112,7 @@ export default function App() {
   const galleryAvailable = hasGallery(galleryId, data);
   const photos = galleryPhotos(galleryId, data);
   const photoItem = photos[photo];
-  const galleryTab = galleryEditorTab(galleryId);
+  const copy = slideCopy(data, chapters[step].id, language);
   const mapScreen = cue === "map" || cue === "dashboard" ? cue : null;
   const forward = nextPosition({ step, cue }, 1, data);
   const backward = nextPosition({ step, cue }, -1, data);
@@ -113,7 +128,7 @@ export default function App() {
   }
   function addPhoto() {
     if (!ready || !galleryAvailable) return;
-    useDeck.setState({ editMonth: galleryTab });
+    useDeck.setState({ editRoom: chapters[step].id });
     showMenu("edit");
   }
   function openPhoto(index: number) {
@@ -136,7 +151,9 @@ export default function App() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      useDeck.setState({ message: "Браузер не дозволив повноекранний режим." });
+      useDeck.setState({
+        message: t("Браузер не дозволив повноекранний режим."),
+      });
     }
   }
   useEffect(() => {
@@ -195,24 +212,55 @@ export default function App() {
           <img src="./mark.svg" alt="" width="39" height="39" />
           <span>RASB</span>
           <i />
-          <small>Харківська ОО ТЧХУ</small>
+          <small>{t("Харківська ОО ТЧХУ")}</small>
         </div>
         <div className="header-actions">
+          <div
+            className="language-toggle"
+            role="group"
+            aria-label={t("Мова презентації")}
+          >
+            <button
+              onClick={() => setLanguage("uk")}
+              aria-pressed={language === "uk"}
+              aria-label={t("Українська")}
+            >
+              UA
+            </button>
+            <button
+              onClick={() => setLanguage("en")}
+              aria-pressed={language === "en"}
+              aria-label="English"
+            >
+              EN
+            </button>
+          </div>
+          <button
+            className="icon-btn"
+            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            aria-label={t(
+              theme === "light"
+                ? "Увімкнути темну тему"
+                : "Увімкнути світлу тему",
+            )}
+          >
+            {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
           <button className="contents-btn" onClick={() => showMenu("index")}>
             <Grid2X2 size={16} />
-            Зміст
+            {t("Зміст")}
           </button>
           <span className="vline" />
           <button
             className="icon-btn"
-            aria-label="Налаштування показу"
+            aria-label={t("Налаштування показу")}
             onClick={() => showMenu("settings")}
           >
             <Settings2 size={18} />
           </button>
           <button
             className="icon-btn full"
-            aria-label={full ? "Вийти з повного екрана" : "На весь екран"}
+            aria-label={full ? t("Вийти з повного екрана") : t("На весь екран")}
             onClick={fullscreen}
           >
             {full ? <Minimize size={18} /> : <Maximize size={18} />}
@@ -224,7 +272,10 @@ export default function App() {
         className={"stage tour-stage"}
         style={
           exhibit
-            ? ({ "--accent": exhibit.color } as React.CSSProperties)
+            ? ({
+                "--accent":
+                  theme === "light" ? lightAccent(exhibit.id) : exhibit.color,
+              } as React.CSSProperties)
             : undefined
         }
         onTouchStart={(e) => {
@@ -264,17 +315,27 @@ export default function App() {
           {cover ? (
             <div className="tour-cover-copy">
               <div className="eyebrow">
-                <i /> ЗВІТ ПРО ДІЯЛЬНІСТЬ
+                <i />
+                {t("ЗВІТ ПРО ДІЯЛЬНІСТЬ")}
               </div>
               <h1>
-                Протимінна
-                <br />
-                <em>діяльність.</em>
+                {copy.title.split("\n").map((line, i) => (
+                  <span className={i ? "headline-accent" : ""} key={i}>
+                    {line}
+                  </span>
+                ))}
               </h1>
-              <p>Харківська обласна організація ТЧХУ</p>
+              <p>{copy.description}</p>
+              {copy.items.some(Boolean) && (
+                <ul className="feature-list">
+                  {copy.items.filter(Boolean).map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              )}
               <span className="tour-period">
                 <CalendarDays size={16} />
-                {period}
+                {copy.date}
               </span>
             </div>
           ) : chart && !gallery ? (
@@ -282,54 +343,55 @@ export default function App() {
               <DynamicsChart
                 key={selectedMonth ?? "period"}
                 months={data.months}
+                copy={copy}
                 initialMonth={selectedMonth}
               />
             </div>
           ) : (
             <div className="tour-room-copy" key={exhibit.id}>
               <button className="tour-return" onClick={() => goto(0)}>
-                <ArrowLeft size={16} /> До входу
+                <ArrowLeft size={16} />
+                {t("До входу")}
               </button>
-              {"date" in exhibit && <p className="room-date">{exhibit.date}</p>}
-              <h1>{gallery ? "Фотостінка" : exhibit.theme}</h1>
+              <p className="room-date">{copy.date}</p>
+              <h1>{gallery ? t("Фотостінка") : copy.title}</h1>
               {gallery ? (
                 <p className="room-description">
                   {photos.length
-                    ? "Натисни «вперед», щоб відкрити кожне зображення на весь екран."
-                    : "Тут можна додати фотографії з літнього табору."}
+                    ? t(
+                        "Натисни «вперед», щоб відкрити кожне зображення на весь екран.",
+                      )
+                    : t("Додайте фотографії цієї кімнати через редактор.")}
                 </p>
               ) : (
                 <>
-                  {"description" in exhibit && (
-                    <p className="room-description">{exhibit.description}</p>
+                  {copy.figure && (
+                    <div className="room-figure">{copy.figure}</div>
                   )}
+                  <p className="room-description">{copy.description}</p>
                   {exhibit.id === "map" && (
                     <div className="room-actions">
                       <button
                         className="primary"
                         onClick={() => goto(step, "dashboard")}
                       >
-                        Відкрити дашборд <ArrowUpRight size={17} />
+                        {t("Відкрити дашборд")}
+                        <ArrowUpRight size={17} />
                       </button>
                       <button
                         className="secondary"
                         onClick={() => goto(step, "map")}
                       >
-                        <MapPin size={17} /> Мапа сесій
+                        <MapPin size={17} />
+                        {t("Мапа сесій")}
                       </button>
                     </div>
                   )}
-                  {exhibit.id === "studio" && (
+                  {copy.items.some(Boolean) && (
                     <ul className="feature-list">
-                      <li>Навчальні відео та короткі ролики</li>
-                      <li>Інтерв’ю з фахівцями</li>
-                      <li>Онлайн-сесії з мінної небезпеки</li>
-                    </ul>
-                  )}
-                  {exhibit.id === "vr" && (
-                    <ul className="feature-list">
-                      <li>Для підлітків, молоді й дорослих</li>
-                      <li>Заплановано на початок 2027 року</li>
+                      {copy.items.filter(Boolean).map((item, i) => (
+                        <li key={i}>{item}</li>
+                      ))}
                     </ul>
                   )}
                 </>
@@ -339,17 +401,20 @@ export default function App() {
           {cover ? (
             <div className="tour-bottom">
               <button className="primary tour-start" onClick={() => enter(0)}>
-                Розпочати перегляд <ArrowRight size={18} />
+                {t("Розпочати перегляд")}
+                <ArrowRight size={18} />
               </button>
               <ExhibitLinks onSelect={enter} />
             </div>
           ) : galleryAvailable ? (
-            <div className="tour-tools" aria-label="Ракурс залу">
+            <div className="tour-tools" aria-label={t("Ракурс залу")}>
               <button aria-pressed={!gallery} onClick={() => goto(step)}>
-                <DoorOpen size={16} /> Огляд залу
+                <DoorOpen size={16} />
+                {t("Огляд залу")}
               </button>
               <button aria-pressed={gallery} onClick={() => goto(step, "wall")}>
-                <Images size={16} /> Фотостінка
+                <Images size={16} />
+                {t("Фотостінка")}
               </button>
             </div>
           ) : null}
@@ -361,18 +426,28 @@ export default function App() {
           !gallery &&
           (data.conclusions.length > 0 || data.nextSteps.length > 0) && (
             <details className="report-findings">
-              <summary>Висновки й наступні кроки</summary>
+              <summary>{t("Висновки й наступні кроки")}</summary>
               <div className="findings">
                 {(
                   [
-                    ["Що показав період", data.conclusions],
-                    ["Наступні кроки", data.nextSteps],
+                    [
+                      t("Що показав період"),
+                      language === "en"
+                        ? (data.conclusionsEn ?? data.conclusions.map(t))
+                        : data.conclusions,
+                    ],
+                    [
+                      t("Наступні кроки"),
+                      language === "en"
+                        ? (data.nextStepsEn ?? data.nextSteps.map(t))
+                        : data.nextSteps,
+                    ],
                   ] as const
                 )
                   .filter(([, items]) => items.length)
                   .map(([title, items]) => (
                     <section key={title}>
-                      <h2>{title}</h2>
+                      <h2>{t(title)}</h2>
                       <ul>
                         {items.map((item, i) => (
                           <li key={i}>{item}</li>
@@ -388,7 +463,7 @@ export default function App() {
         <div className="foot-meta">
           <span className="foot-heading">
             <BookOpen size={14} />
-            РОЗДІЛИ ЗВІТУ
+            {t("РОЗДІЛИ ЗВІТУ")}
           </span>
           <span className="pagecount">
             <b>{pad(step + 1)}</b> / {pad(chapters.length)}
@@ -396,37 +471,37 @@ export default function App() {
           <div className="nav-arrows">
             <button
               disabled={step === backward.step && cue === backward.cue}
-              aria-label="Попередній розділ"
+              aria-label={t("Попередній розділ")}
               onClick={() => move(-1)}
             >
               <ChevronLeft size={19} />
             </button>
             <button
               disabled={step === forward.step && cue === forward.cue}
-              aria-label="Наступний розділ"
+              aria-label={t("Наступний розділ")}
               onClick={() => move(1)}
             >
               <ChevronRight size={19} />
             </button>
           </div>
         </div>
-        <nav className="rail" aria-label="Розділи звіту">
+        <nav className="rail" aria-label={t("Розділи звіту")}>
           {chapters.map((c, i) => (
             <button
               aria-current={step === i ? "step" : undefined}
-              aria-label={c.title}
+              aria-label={slideCopy(data, c.id, language).label}
               onClick={() => goto(i)}
               key={c.id}
             >
               <span className="rail-line" />
               <small>{pad(i + 1)}</small>
-              <span>{c.title}</span>
+              <span>{slideCopy(data, c.id, language).label}</span>
             </button>
           ))}
         </nav>
       </footer>
       <div className="sr-only" role="status" aria-live="polite">
-        {chapters[step].title}, розділ {step + 1} із {chapters.length}
+        {copy.label}, {step + 1} / {chapters.length}
       </div>
       {mapScreen && (
         <MapScreen
@@ -466,14 +541,10 @@ export default function App() {
             <div className="dialog-head">
               <Dialog.Title>
                 {menu
-                  ? titles[menu]
-                  : chapters[step].title +
-                    " · " +
-                    (photo + 1) +
-                    " / " +
-                    photos.length}
+                  ? t(titles[menu])
+                  : copy.label + " · " + (photo + 1) + " / " + photos.length}
               </Dialog.Title>
-              <Dialog.Close aria-label="Закрити">
+              <Dialog.Close aria-label={t("Закрити")}>
                 <X size={20} />
               </Dialog.Close>
             </div>
@@ -486,7 +557,7 @@ export default function App() {
                     onClick={() => goto(i)}
                   >
                     <small>{pad(i + 1)}</small>
-                    <b>{c.title}</b>
+                    <b>{slideCopy(data, c.id, language).label}</b>
                     <ArrowUpRight size={17} />
                   </button>
                 ))}
@@ -495,7 +566,7 @@ export default function App() {
             {menu === "settings" && (
               <div className="settings">
                 <label>
-                  Анімація{" "}
+                  {t("Анімація")}{" "}
                   <input
                     type="checkbox"
                     checked={motion}
@@ -505,7 +576,7 @@ export default function App() {
                   />
                 </label>
                 <label>
-                  Графіка
+                  {t("Графіка")}
                   <select
                     value={quality}
                     onChange={(e) =>
@@ -514,26 +585,27 @@ export default function App() {
                       })
                     }
                   >
-                    <option value="auto">Адаптивна 3D</option>
-                    <option value="poster">Запечений рендер</option>
+                    <option value="auto">{t("Адаптивна 3D")}</option>
+                    <option value="poster">{t("Запечений рендер")}</option>
                   </select>
                 </label>
                 <p className="hint">
-                  Стрілки або Page Up / Page Down перемикають розділи. F —
-                  повний екран. M — зміст.
+                  {t(
+                    "Стрілки або Page Up / Page Down перемикають розділи. F — повний екран. M — зміст.",
+                  )}
                 </p>
                 <div className="setting-group">
                   <button
                     disabled={!ready}
                     onClick={() => {
                       useDeck.setState({
-                        editMonth: chart ? (selectedMonth ?? 0) : galleryTab,
+                        editRoom: chapters[step].id,
                       });
                       open("edit");
                     }}
                   >
                     <Pencil size={16} />
-                    Редагувати звіт
+                    {t("Редагувати звіт")}
                     <ArrowUpRight size={15} />
                   </button>
                   <button
@@ -547,11 +619,11 @@ export default function App() {
                     }
                   >
                     <Download size={16} />
-                    Експортувати дані
+                    {t("Експортувати дані")}
                   </button>
                   <button onClick={() => open("studio")}>
                     <Box size={16} />
-                    Відкрити майстерню моделі
+                    {t("Відкрити майстерню моделі")}
                     <ArrowUpRight size={15} />
                   </button>
                   {source === "local" && (
@@ -559,31 +631,33 @@ export default function App() {
                       onClick={() => {
                         if (
                           confirm(
-                            "Видалити локальну чернетку та відкрити опубліковану версію?",
+                            t(
+                              "Видалити локальну чернетку та відкрити опубліковану версію?",
+                            ),
                           )
                         )
                           resetDraft().catch(() =>
                             useDeck.setState({
-                              message: "Не вдалося відновити версію.",
+                              message: t("Не вдалося відновити версію."),
                             }),
                           );
                       }}
                     >
                       <RotateCcw size={16} />
-                      Відновити опубліковану версію
+                      {t("Відновити опубліковану версію")}
                     </button>
                   )}
                 </div>
               </div>
             )}
             {menu === "edit" && (
-              <Suspense fallback={<p>Відкриваємо редактор…</p>}>
+              <Suspense fallback={<p>{t("Відкриваємо редактор…")}</p>}>
                 <Editor />
               </Suspense>
             )}
             {menu === "studio" && (
               <StudioBoundary>
-                <Suspense fallback={<p>Завантажуємо інструменти…</p>}>
+                <Suspense fallback={<p>{t("Завантажуємо інструменти…")}</p>}>
                   <Studio />
                 </Suspense>
               </StudioBoundary>
@@ -592,15 +666,24 @@ export default function App() {
               <div className="photo-show">
                 <img
                   src={photoItem.src}
-                  alt={photoItem.caption || "Фотографія залу"}
+                  alt={
+                    bilingual(photoItem.caption, photoItem.captionEn) ||
+                    t("Фотографія залу")
+                  }
                 />
-                <p>{photoItem.caption}</p>
+                <p>{bilingual(photoItem.caption, photoItem.captionEn)}</p>
                 <div>
-                  <button aria-label="Попереднє фото" onClick={() => move(-1)}>
+                  <button
+                    aria-label={t("Попереднє фото")}
+                    onClick={() => move(-1)}
+                  >
                     <ArrowLeft />
                   </button>
                   {photo + 1} / {photos.length}
-                  <button aria-label="Наступне фото" onClick={() => move(1)}>
+                  <button
+                    aria-label={t("Наступне фото")}
+                    onClick={() => move(1)}
+                  >
                     <ArrowRight />
                   </button>
                 </div>
@@ -611,7 +694,7 @@ export default function App() {
       </Dialog.Root>
       {message && (
         <div className="toast" role="status">
-          {message}
+          {t(message)}
         </div>
       )}
     </div>

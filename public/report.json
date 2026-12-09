@@ -7,7 +7,8 @@
       "participants": 830,
       "communities": 3,
       "highlight": "Взяли участь у Regional Summer Camp 2026.",
-      "photos": []
+      "photos": [],
+      "highlightEn": "We took part in Regional Summer Camp 2026."
     },
     {
       "id": "september",
@@ -15,7 +16,8 @@
       "participants": 876,
       "communities": 3,
       "highlight": "У Берестинській громаді провели три сесії в закладі освіти й охопили 63 учнів.",
-      "photos": []
+      "photos": [],
+      "highlightEn": "We delivered three sessions at an educational institution in Berestyn community, reaching 63 pupils."
     },
     {
       "id": "october",
@@ -23,7 +25,8 @@
       "participants": 842,
       "communities": 3,
       "highlight": "Нові інструктори пройшли навчання.\nРозпочали процедуру закупівлі обладнання для Цифрового освітнього простору.",
-      "photos": []
+      "photos": [],
+      "highlightEn": "New instructors completed their training.\nWe began the equipment procurement process for the Digital Learning Space."
     },
     {
       "id": "november",
@@ -31,7 +34,8 @@
       "participants": 919,
       "communities": 3,
       "highlight": "Отримали комікси з мінної небезпеки, які наш відділ розробив на рівні Національного комітету ТЧХУ.\nВзяли участь у щорічній національній звітній зустрічі у Львові, де визначали стратегію розвитку напряму на 2027 рік.",
-      "photos": []
+      "photos": [],
+      "highlightEn": "We received mine risk education comics developed by our department at the URCS National Committee level.\nWe attended the annual national reporting meeting in Lviv, where the programme's development strategy for 2027 was defined."
     },
     {
       "id": "december",
@@ -39,7 +43,8 @@
       "participants": null,
       "communities": null,
       "highlight": "Облаштували й запустили Цифровий освітній простір.",
-      "photos": []
+      "photos": [],
+      "highlightEn": "We equipped and launched the Digital Learning Space."
     }
   ],
   "conclusions": [],

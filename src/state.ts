@@ -14,7 +14,7 @@ interface State {
   step: number;
   cue: Cue;
   menu: Menu;
-  editMonth: number;
+  editRoom: (typeof chapters)[number]["id"];
   data: Report;
   source: "published" | "local";
   ready: boolean;
@@ -28,7 +28,7 @@ export const useDeck = create<State>((update) => ({
   step: indexFromHash(location.hash),
   cue: hashCue(location.hash),
   menu: null,
-  editMonth: 0,
+  editRoom: "results",
   data: emptyReport,
   source: "published",
   ready: false,

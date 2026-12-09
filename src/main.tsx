@@ -3,6 +3,7 @@ import App from "./App";
 import { loadReport } from "./state";
 import "./style.css";
 import "./exhibition.css";
+import "./presentation-theme.css";
 createRoot(document.getElementById("root")!).render(<App />);
 void loadReport();
 if (import.meta.env.PROD && "serviceWorker" in navigator)

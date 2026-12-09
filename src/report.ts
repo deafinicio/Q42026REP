@@ -1,5 +1,5 @@
 import { type FeatureGallery, isFeatureGallery } from "./galleries";
-import { months, rooms } from "./exhibits";
+import { months, rooms, type RoomId } from "./exhibits";
 
 export const chapters = [
   { id: "cover", title: "Обкладинка" },
@@ -11,17 +11,32 @@ export const metrics = {
   communities: "Громади",
 } as const;
 export type Metric = keyof typeof metrics;
-export type Photo = { src: string; caption: string };
-export type Month = { id: string; highlight: string; photos: Photo[] } & Record<
-  Metric,
-  number | null
->;
+export type Photo = { src: string; caption: string; captionEn?: string };
+export type SlideCopy = {
+  title: string;
+  label: string;
+  date: string;
+  description: string;
+  items: string[];
+  figure?: string;
+};
+export type SlideContent = { uk: SlideCopy; en: SlideCopy; photos?: Photo[] };
+export type SlideId = "cover" | RoomId;
+export type Month = {
+  id: string;
+  highlight: string;
+  highlightEn?: string;
+  photos: Photo[];
+} & Record<Metric, number | null>;
 export interface Report {
   version: 3;
   months: Month[];
   featurePhotos?: Partial<Record<FeatureGallery, Photo[]>>;
   conclusions: string[];
   nextSteps: string[];
+  conclusionsEn?: string[];
+  nextStepsEn?: string[];
+  slides?: Partial<Record<SlideId, SlideContent>>;
 }
 export const metricKeys = Object.keys(metrics) as Metric[];
 export const emptyReport: Report = {
@@ -49,6 +64,7 @@ function photo(value: unknown): value is Photo {
     typeof value.caption !== "string"
   )
     return false;
+  if ("captionEn" in value && typeof value.captionEn !== "string") return false;
   return (
     /^assets\/(?!.*\.\.\/)[\w./%-]+$/u.test(value.src) ||
     /^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(value.src)
@@ -93,6 +109,7 @@ export function parseReport(raw: unknown): Report {
       !m ||
       m.id !== months[i].id ||
       typeof m.highlight !== "string" ||
+      (m.highlightEn !== undefined && typeof m.highlightEn !== "string") ||
       !Array.isArray(m.photos) ||
       !m.photos.every(photo) ||
       !metricKeys.every(
@@ -113,7 +130,39 @@ export function parseReport(raw: unknown): Report {
   ) {
     throw Error("Перевірте фотогалереї тематичних залів.");
   }
-  return r as Report;
+  const extended = r as Report;
+  for (const key of ["conclusionsEn", "nextStepsEn"] as const)
+    if (extended[key] !== undefined && !list(extended[key]))
+      throw Error("Перевірте англійський текст висновків.");
+  if (extended.slides !== undefined) {
+    if (
+      !extended.slides ||
+      typeof extended.slides !== "object" ||
+      Array.isArray(extended.slides)
+    )
+      throw Error("Перевірте вміст кімнат.");
+    for (const [id, slide] of Object.entries(extended.slides)) {
+      if (
+        !chapters.some((chapter) => chapter.id === id) ||
+        !slide ||
+        !["uk", "en"].every((lang) => {
+          const copy = slide[lang as "uk" | "en"];
+          return (
+            copy &&
+            ["title", "label", "date", "description"].every(
+              (key) => typeof copy[key as keyof SlideCopy] === "string",
+            ) &&
+            list(copy.items) &&
+            (copy.figure === undefined || typeof copy.figure === "string")
+          );
+        }) ||
+        (slide.photos !== undefined &&
+          (!Array.isArray(slide.photos) || !slide.photos.every(photo)))
+      )
+        throw Error("Перевірте тексти й фотографії кімнати.");
+    }
+  }
+  return extended;
 }
 export function monthFromHash(hash: string) {
   const [chapter, cue] = hash.replace(/^#\/?/, "").split("/");

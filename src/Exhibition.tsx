@@ -6,6 +6,7 @@ import {
   Compass,
   Gamepad2,
   Tent,
+  School,
   Camera,
   ChevronRight,
   ImagePlus,
@@ -14,6 +15,8 @@ import {
 import { rooms, gallerySlots } from "./exhibits";
 import type { ExhibitHit } from "./exhibition-world";
 import type { Photo } from "./report";
+import { t, bilingual, usePreferences } from "./i18n";
+import { slideCopy } from "./slide-content";
 import { useDeck } from "./state";
 const icons = {
   results: BarChart3,
@@ -21,6 +24,7 @@ const icons = {
   map: Compass,
   studio: Clapperboard,
   vr: Gamepad2,
+  safety: School,
 };
 export function Exhibition({
   index,
@@ -38,18 +42,21 @@ export function Exhibition({
   const [forceWebGL, setForceWebGL] = useState(() =>
     new URLSearchParams(location.search).has("webgl"),
   );
+  const theme = usePreferences((s) => s.theme);
   const { quality, motion, menu } = useDeck();
   const values = useRef({
     room: index,
     gallery,
     motion,
     paused: !!menu,
+    theme,
   });
   values.current = {
     room: index,
     gallery,
     motion,
     paused: !!menu,
+    theme,
   };
   const select = useRef(onSelect);
   select.current = onSelect;
@@ -87,7 +94,7 @@ export function Exhibition({
     >
       <img
         className={"ex-poster " + (live ? "ex-conceal" : "")}
-        src={`./assets/exhibition/${gallery ? "gallery" : id}.webp`}
+        src={`./assets/exhibition/${theme === "light" ? "light-" : ""}${gallery ? "gallery" : id}.webp`}
         alt=""
       />
       {quality === "auto" && (
@@ -102,7 +109,7 @@ export function Exhibition({
       {children}
       <div className="ex-render-tag">
         <i />
-        {backend}
+        {t(backend)}
       </div>
     </div>
   );
@@ -112,8 +119,10 @@ export function ExhibitLinks({
 }: {
   onSelect: (index: number) => void;
 }) {
+  const language = usePreferences((s) => s.language);
+  const data = useDeck((s) => s.data);
   return (
-    <nav className="ex-links" aria-label="Зали виставки">
+    <nav className="ex-links" aria-label={t("Зали виставки")}>
       {rooms.map((ex, i) => {
         const Icon = icons[ex.id];
         return (
@@ -121,10 +130,12 @@ export function ExhibitLinks({
             key={ex.id}
             style={{ "--accent": ex.color } as React.CSSProperties}
             onClick={() => onSelect(i)}
-            aria-label={"Увійти в зал · " + ex.title}
+            aria-label={
+              t("Увійти в зал · ") + slideCopy(data, ex.id, language).label
+            }
           >
             <Icon size={18} />
-            <b>{ex.title}</b>
+            <b>{slideCopy(data, ex.id, language).label}</b>
             <ArrowUpRight size={17} />
           </button>
         );
@@ -142,13 +153,16 @@ export function GalleryPreview({
   onAdd: () => void;
 }) {
   return (
-    <div className="wall-frames" role="group" aria-label="Фотостінка">
+    <div className="wall-frames" role="group" aria-label={t("Фотостінка")}>
       {Array.from({ length: gallerySlots }, (_, i) =>
         photos[i] ? (
           <button
             key={i}
             onClick={() => onPhoto(i)}
-            aria-label={photos[i].caption || `Переглянути фото ${i + 1}`}
+            aria-label={
+              bilingual(photos[i].caption, photos[i].captionEn) ||
+              t("Переглянути фото ") + (i + 1)
+            }
           >
             <img src={photos[i].src} alt="" />
           </button>
@@ -156,7 +170,7 @@ export function GalleryPreview({
           <button
             key={i}
             onClick={onAdd}
-            aria-label={`Додати фото у рамку ${i + 1}`}
+            aria-label={t("Додати фото у рамку ") + (i + 1)}
           >
             <Camera size={21} />
           </button>
@@ -176,13 +190,15 @@ export function PhotoWall({
 }) {
   const count = photos.length;
   return (
-    <section className="ex-photos" aria-label="Фотогалерея залу">
+    <section className="ex-photos" aria-label={t("Фотогалерея залу")}>
       <header>
         <h2>
-          <Images size={19} /> Фотогалерея
+          <Images size={19} />
+          {t("Фотогалерея")}
         </h2>
         <button className="ex-add" onClick={onAdd}>
-          <ImagePlus size={17} /> Додати фото
+          <ImagePlus size={17} />
+          {t("Додати фото")}
         </button>
       </header>
       <div className="ex-photo-grid">
@@ -195,22 +211,25 @@ export function PhotoWall({
               onClick={() => (photo ? onPhoto(i) : onAdd())}
               aria-label={
                 photo
-                  ? "Відкрити фото " + (i + 1)
-                  : "Додати фото у рамку " + (i + 1)
+                  ? t("Відкрити фото ") + (i + 1)
+                  : t("Додати фото у рамку ") + (i + 1)
               }
             >
               {photo ? (
                 <>
                   <img src={photo.src} alt="" loading="lazy" />
                   <span>
-                    {photo.caption || "Фото " + (i + 1)}
+                    {bilingual(photo.caption, photo.captionEn) ||
+                      t("Фото ") + (i + 1)}
                     <ChevronRight size={16} />
                   </span>
                 </>
               ) : (
                 <>
                   <Camera size={23} />
-                  <span>Місце для фото {i + 1}</span>
+                  <span>
+                    {t("Місце для фото")} {i + 1}
+                  </span>
                 </>
               )}
             </button>

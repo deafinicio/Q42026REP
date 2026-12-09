@@ -1,0 +1,595 @@
+/* The spacious composition, fine timeline and cyan accents follow EORE-dept. */
+:root {
+  --tour-bg: #060b16;
+  --mint: #5be7ff;
+  --text: #e9f4ff;
+  --muted: #8da4bc;
+  --line: #7696b533;
+}
+.app {
+  background: var(--tour-bg);
+}
+.mast {
+  background: var(--tour-bg);
+  border-bottom: 0;
+  padding-block: 16px;
+}
+.brand > span {
+  letter-spacing: -0.04em;
+}
+.header-actions {
+  gap: 8px;
+}
+.icon-btn {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+}
+.language-toggle {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 3px;
+}
+.language-toggle button {
+  border-radius: 20px;
+  padding: 5px 7px;
+  min-height: 27px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.language-toggle button[aria-pressed="true"] {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 12%, transparent);
+}
+.tour-cover-copy h1,
+.tour-room-copy h1,
+.dynamics-head h1 {
+  font-weight: 450;
+  letter-spacing: -0.045em;
+  line-height: 1.07;
+  white-space: pre-line;
+}
+.tour-cover-copy h1 {
+  font-size: clamp(42px, 4.8vw, 78px);
+}
+.tour-cover-copy h1 span {
+  display: block;
+}
+.headline-accent {
+  color: var(--mint);
+  text-shadow: 0 0 25px #5be7ff22;
+}
+.tour-cover-copy {
+  top: 15%;
+}
+.tour-cover-copy .eyebrow {
+  color: var(--mint);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+.tour-room-copy {
+  width: clamp(260px, 33vw, 510px);
+  top: 8%;
+  max-height: calc(100% - 100px);
+}
+.tour-room-copy h1 {
+  font-size: clamp(32px, 3.6vw, 59px);
+}
+.room-date {
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.room-description {
+  font-size: clamp(12px, 1.05vw, 16px);
+  line-height: 1.8;
+}
+.feature-list {
+  list-style: none;
+  padding: 0;
+  font-size: clamp(12px, 0.95vw, 15px);
+  line-height: 1.6;
+}
+.feature-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.feature-list li::before {
+  content: "↗";
+  color: var(--accent);
+  margin-right: 10px;
+}
+.room-figure {
+  font-size: clamp(64px, 6.8vw, 110px);
+  font-weight: 400;
+  color: var(--accent);
+  line-height: 1;
+  margin: 12px 0;
+}
+.tour-tools {
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: #0d1a2bdd;
+}
+.tour-tools button {
+  border-radius: 20px;
+  font-weight: 500;
+}
+.tour-cover .ex-links {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ex-links button {
+  background: #0c1b2be6;
+  border-radius: 5px;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.ex-links b {
+  font-weight: 500;
+  font-size: clamp(10px, 0.95vw, 14px);
+}
+.ex-links button:hover {
+  box-shadow: 0 0 22px #5be7ff14;
+}
+footer {
+  background: var(--tour-bg);
+  border: 0;
+}
+.rail {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 4px;
+}
+.rail button {
+  padding: 16px 8px 2px 0;
+  font-size: 10px;
+  font-weight: 450;
+}
+.rail-line {
+  height: 1px;
+}
+.rail-line::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  top: -2px;
+  background: var(--tour-bg);
+  border: 1px solid #7696b5;
+}
+.rail button[aria-current="step"] .rail-line::before {
+  background: var(--mint);
+  border-color: var(--mint);
+  box-shadow: 0 0 12px var(--mint);
+}
+.foot-heading {
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.foot-meta {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.ex-render-tag {
+  display: none;
+}
+.room-date,
+.tour-return,
+.feature-list {
+  pointer-events: auto;
+}
+.room-actions {
+  margin-top: 14px;
+}
+.dynamics-card {
+  border-top: 0;
+}
+.dynamics-head h1 {
+  font-size: clamp(32px, 3.6vw, 59px);
+}
+.dynamics-period {
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 10px;
+}
+.dynamics-options {
+  gap: 18px;
+  margin-top: 23px;
+}
+.dynamics-options button {
+  font-size: 12px;
+  font-weight: 500;
+}
+.dynamics-marker span,
+.dynamics-grid span {
+  font-family: inherit;
+  font-weight: 450;
+}
+.dynamics-summary strong {
+  font-weight: 450;
+}
+.dialog {
+  border-radius: 14px;
+}
+.editor h3 {
+  font-size: 15px;
+  margin: 18px 0 10px;
+}
+.editor-rooms {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.editor-language {
+  display: flex;
+  gap: 8px;
+  margin-block: 18px;
+}
+.editor-language button {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+.editor-language button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.edit-copy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.editor-conclusions {
+  margin-top: 12px;
+}
+.editor-conclusions summary {
+  cursor: pointer;
+}
+.chart-note {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+/* White surfaces and saturated accents preserve contrast for presentations. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --tour-bg: #ffffff;
+  --mint: #006b82;
+  --text: #162d45;
+  --muted: #49637a;
+  --line: #9bb4ca66;
+  --accent: #006b82;
+  --ink: #162d45;
+  --paper: #ffffff;
+}
+[data-theme="light"] body,
+[data-theme="light"] .app {
+  background: #fff;
+  color: #162d45;
+}
+[data-theme="light"] .mast,
+[data-theme="light"] footer {
+  background: #fff;
+  color: #162d45;
+}
+[data-theme="light"] .brand small {
+  color: #49637a;
+}
+[data-theme="light"] .brand img {
+  background: #e9f4f8;
+  border-radius: 8px;
+}
+[data-theme="light"]
+  :is(.contents-btn, .icon-btn, .nav-arrows button, .photo-show button) {
+  color: #315770;
+  background: #fff;
+  border-color: #b3c9da;
+}
+[data-theme="light"]
+  :is(.icon-btn:hover, .contents-btn:hover, .nav-arrows button:hover) {
+  color: var(--mint);
+  background: #e9f3f8;
+}
+[data-theme="light"] .tour {
+  background: #fff;
+}
+[data-theme="light"] .tour-cover .ex-gradient {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #ffffff8c 18%,
+    transparent 49%,
+    transparent 62%,
+    #fff 99%
+  );
+}
+[data-theme="light"] .tour-room .ex-gradient {
+  background:
+    linear-gradient(
+      90deg,
+      #fff 0%,
+      #fffffff2 22%,
+      #ffffff9c 38%,
+      transparent 62%
+    ),
+    linear-gradient(0deg, #ffffffd9 0%, transparent 22%);
+}
+[data-theme="light"] .tour-room.tour-results .ex-gradient {
+  background:
+    linear-gradient(
+      90deg,
+      #fff 0%,
+      #fffffff5 34%,
+      #ffffff9c 56%,
+      transparent 77%
+    ),
+    linear-gradient(0deg, #ffffffce, transparent 28%);
+}
+[data-theme="light"]
+  :is(
+    .tour-room-copy,
+    .tour-cover-copy,
+    .dynamics-card,
+    .dynamics-summary strong,
+    .dynamics-marker,
+    .dynamics-head h1
+  ) {
+  color: #162d45;
+}
+[data-theme="light"]
+  :is(
+    .tour-cover-copy p,
+    .room-description,
+    .feature-list,
+    .tour-return,
+    .foot-heading,
+    .pagecount,
+    .rail button,
+    .ex-photos h2
+  ) {
+  color: #425e75;
+}
+[data-theme="light"] .headline-accent {
+  color: var(--mint);
+}
+[data-theme="light"] .tour-period {
+  background: #f0f8fb;
+  color: var(--mint);
+  border-color: #a7c6d7;
+}
+[data-theme="light"] :is(.primary, .secondary) {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 6%, #fff),
+    #fff
+  );
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, #c7d8e6);
+  box-shadow: 0 0 23px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+[data-theme="light"] .ex-links button {
+  background: #fffffff2;
+  color: #162d45;
+  border-color: #b8cddd;
+  box-shadow: 0 6px 22px #244d680b;
+}
+[data-theme="light"] .ex-links b {
+  color: #162d45;
+}
+[data-theme="light"] .ex-links button svg {
+  color: #006b82;
+}
+[data-theme="light"] .ex-links button:hover {
+  background: #f1f8fb;
+  border-color: #006b82;
+}
+[data-theme="light"] .tour-tools {
+  background: #ffffffe8;
+  color: #315770;
+  border-color: #adc3d5;
+}
+[data-theme="light"] .tour-tools button {
+  color: #315770;
+}
+[data-theme="light"] .tour-tools button[aria-pressed="true"] {
+  background: #e6f1f8;
+  color: var(--accent);
+}
+[data-theme="light"] :is(.ex-photos, .report-findings) {
+  background: #f6f9fc;
+  color: #162d45;
+  border-color: #c5d6e4;
+}
+[data-theme="light"] .ex-photo-grid .empty {
+  background: #fff;
+  color: #49637a;
+  border-color: #8daec4;
+}
+[data-theme="light"] .ex-photo-grid .filled {
+  background: #fff;
+  border-color: #abc2d3;
+}
+[data-theme="light"] .ex-photo-grid .filled span {
+  color: #315770;
+}
+[data-theme="light"] .wall-frames button {
+  background: #f1f6fa;
+  border-color: #7396b0;
+  box-shadow:
+    0 5px 18px #34567526,
+    inset 0 0 0 3px #e1eaf2;
+}
+[data-theme="light"] .dynamics-card {
+  --divider: #9cb7cd66;
+  --muted-text: #49637a;
+}
+[data-theme="light"]
+  :is(.dynamics-months button, .dynamics-marker, .dynamics-tooltip) {
+  color: #244760;
+}
+[data-theme="light"] .dynamics-marker::before {
+  background: #fff;
+}
+[data-theme="light"] .dynamics-tooltip {
+  background: #fff;
+  border-color: #92b2c7;
+}
+[data-theme="light"] .overlay {
+  background: #17304b66;
+}
+[data-theme="light"] :is(.dialog, .dialog.dialog-photo) {
+  background: #fff;
+  color: #162d45;
+  border-color: #b2c9da;
+  box-shadow: 0 25px 90px #203a5430;
+}
+[data-theme="light"]
+  :is(
+    .dialog h2,
+    .dialog h3,
+    .index-list b,
+    .photo-show p,
+    .settings label,
+    .editor label,
+    .findings h2
+  ) {
+  color: #162d45;
+}
+[data-theme="light"]
+  :is(
+    .dialog-head button,
+    .setting-group button,
+    .index-list button,
+    .tabs button,
+    .filebtn,
+    .studio-tools button
+  ) {
+  background: #f4f8fc;
+  color: #315770;
+  border-color: #b8ccdc;
+}
+[data-theme="light"]
+  :is(.tabs button[aria-pressed="true"], .tabs button[aria-selected="true"]) {
+  background: #e7f2f8;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+[data-theme="light"] :is(input, textarea, select) {
+  color: #162d45;
+  background: #fff;
+  border-color: #abc2d3;
+}
+[data-theme="light"]
+  :is(.hint, .findings p, .peer, .settings p, .photo-edit, .studio-panel) {
+  color: #49637a;
+}
+[data-theme="light"] .photo-edit {
+  background: #f4f8fc;
+  border-color: #c1d3e0;
+}
+[data-theme="light"] .toast {
+  color: #162d45;
+  background: #f2f8fb;
+  border-color: #a5bfce;
+}
+[data-theme="light"] .rail button[aria-current="step"] {
+  color: var(--mint);
+}
+[data-theme="light"] .rail-line {
+  background: #abc0d1;
+}
+[data-theme="light"] .map-controls {
+  background: #f5f9fc;
+  color: #162d45;
+  border-color: #adc3d5;
+}
+[data-theme="light"] .map-controls button {
+  border-color: #adc3d5;
+}
+[data-theme="light"] .map-controls button:hover,
+[data-theme="light"] .map-controls a:hover {
+  background: #e9f3f8;
+}
+@media (max-width: 760px) {
+  .mast {
+    padding-block: 10px;
+  }
+  .brand small {
+    display: none;
+  }
+  .brand > span {
+    font-size: 18px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .icon-btn {
+    width: 31px;
+    height: 31px;
+  }
+  .contents-btn {
+    font-size: 0;
+    padding-inline: 7px;
+  }
+  .contents-btn svg {
+    width: 17px;
+  }
+  .language-toggle {
+    padding: 2px;
+  }
+  .language-toggle button {
+    padding: 4px 5px;
+    min-height: 24px;
+  }
+  .tour-cover-copy {
+    top: 17px;
+  }
+  .tour-cover .ex-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tour-room .tour-room-copy {
+    top: auto;
+    width: 100%;
+    max-height: none;
+  }
+  .tour-room-copy h1 {
+    font-size: clamp(30px, 7vw, 46px);
+  }
+  .tour-room .ex-world {
+    min-height: 270px;
+  }
+  .feature-list {
+    font-size: 12px;
+  }
+  .tour-room.tour-results .ex-world {
+    min-height: 205px;
+  }
+  .edit-copy-grid {
+    grid-template-columns: 1fr;
+  }
+  [data-theme="light"] .tour-room .ex-gradient {
+    background: linear-gradient(
+      180deg,
+      #fff,
+      transparent 25%,
+      transparent 80%,
+      #fff
+    );
+  }
+  [data-theme="light"] .tour-room.tour-results .ex-gradient {
+    background: linear-gradient(0deg, #fff, transparent 48%);
+  }
+}
+
+[data-theme="light"] .studio {
+  background: #f1f7fb;
+  color: #162d45;
+}
+[data-theme="light"] .studio-status {
+  color: #315770;
+}

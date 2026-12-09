@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
 
@@ -22,7 +23,7 @@ export function MapScreen({
   const key = useRef(onKey);
   key.current = onKey;
   const url = view === "map" ? mapUrl : dashboardUrl;
-  const title = view === "map" ? "Мапа сесій" : "Дашборд мапи";
+  const title = view === "map" ? t("Мапа сесій") : t("Дашборд мапи");
   useEffect(() => {
     const iframe = frame.current!;
     let linked: Document | null = null;
@@ -52,18 +53,25 @@ export function MapScreen({
   return (
     <section className="map-screen" role="region" aria-label={title}>
       <header className="map-controls">
-        <button onClick={onClose} aria-label="Повернутися до залу дашборду">
+        <button
+          onClick={onClose}
+          aria-label={t("Повернутися до залу дашборду")}
+        >
           <X size={18} />
         </button>
         <h1>{title}</h1>
         <a href={url} target="_blank" rel="noopener noreferrer">
-          <span>Відкрити окремо</span>
+          <span>{t("Відкрити окремо")}</span>
           <ArrowUpRight size={16} />
         </a>
-        <button onClick={onBack} aria-label="Попередній крок мапи">
+        <button onClick={onBack} aria-label={t("Попередній крок мапи")}>
           <ArrowLeft size={17} />
         </button>
-        <button ref={toolbar} onClick={onNext} aria-label="Наступний крок мапи">
+        <button
+          ref={toolbar}
+          onClick={onNext}
+          aria-label={t("Наступний крок мапи")}
+        >
           <ArrowRight size={17} />
         </button>
       </header>

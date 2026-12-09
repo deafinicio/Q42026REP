@@ -1,3 +1,4 @@
+import { t, usePreferences } from "./i18n";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import {
@@ -43,7 +44,7 @@ function Render({
       .then(({ makeLook }) => {
         if (active) fx.current = makeLook(gl, scene, camera, look, selected);
       })
-      .catch(() => notify("Ефект недоступний."));
+      .catch(() => notify(t("Ефект недоступний.")));
     return () => {
       active = false;
       fx.current?.dispose();
@@ -69,7 +70,7 @@ function Render({
         t.bounces = 3;
         t.setScene(scene, camera);
       })
-      .catch(() => notify("Трасування недоступне на цьому пристрої."));
+      .catch(() => notify(t("Трасування недоступне на цьому пристрої.")));
     return () => {
       active = false;
       tracer.current?.dispose();
@@ -100,6 +101,7 @@ function dispose(obj: T.Object3D) {
   });
 }
 export default function Studio() {
+  const theme = usePreferences((s) => s.theme);
   const [view, setView] = useState<View | null>(null),
     [model, show] = useState<T.Group | null>(null),
     [selected, select] = useState<T.Object3D | null>(null);
@@ -192,7 +194,7 @@ export default function Studio() {
         if (!dead) useModel(scene);
         else dispose(scene);
       })
-      .catch(() => notify("Не вдалося відкрити модель."));
+      .catch(() => notify(t("Не вдалося відкрити модель.")));
     const h = new HDRLoader();
     let env: T.Texture | undefined;
     h.loadAsync("./assets/studio.hdr")
@@ -208,11 +210,11 @@ export default function Studio() {
       .catch(() => {});
     const pane = new Pane({
       container: panel.current!,
-      title: "Параметри перегляду",
+      title: t("Параметри перегляду"),
       expanded: false,
     });
     pane.addBinding(view.gl, "toneMappingExposure", {
-      label: "Експозиція",
+      label: t("Експозиція"),
       min: 0.4,
       max: 2,
       step: 0.05,
@@ -229,7 +231,7 @@ export default function Studio() {
     try {
       await fn();
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Операція не вдалася.");
+      notify(e instanceof Error ? e.message : t("Операція не вдалася."));
     } finally {
       if (alive.current) block(false);
     }
@@ -257,7 +259,7 @@ export default function Studio() {
   }
   async function cut() {
     if (!(selected instanceof T.Mesh))
-      throw Error("Клацніть поверхню шару для вибору його геометрії.");
+      throw Error(t("Клацніть поверхню шару для вибору його геометрії."));
     const { Brush, Evaluator, SUBTRACTION } = await import("three-bvh-csg");
     const geo = selected.geometry,
       box = (geo.computeBoundingBox(), geo.boundingBox!);
@@ -336,7 +338,7 @@ export default function Studio() {
     try {
       const final = await new Promise<number>((res, rej) => {
         worker.onmessage = (e) =>
-          e.data.error ? rej(Error("Помилка симуляції.")) : res(e.data.y);
+          e.data.error ? rej(Error(t("Помилка симуляції."))) : res(e.data.y);
         worker.onerror = rej;
         worker.postMessage({ center: center.y, half });
       });
@@ -367,7 +369,10 @@ export default function Studio() {
           gl={{ antialias: true, preserveDrawingBuffer: true }}
           onCreated={({ gl, scene, camera }) => setView({ gl, scene, camera })}
         >
-          <color attach="background" args={["#142322"]} />
+          <color
+            attach="background"
+            args={[theme === "light" ? "#f1f7fb" : "#142322"]}
+          />
           <ambientLight intensity={1} />
           <directionalLight position={[4, 7, 5]} intensity={2} />
           {splat ? (
@@ -410,15 +415,15 @@ export default function Studio() {
       </div>
       <div className="studio-info">
         {size
-          ? "Габарити · " +
+          ? t("Габарити · ") +
             size
               .toArray()
               .map((n) => n.toFixed(2))
               .join(" × ") +
-            " од. моделі"
+            t(" од. моделі")
           : splat
-            ? "Перегляд 3D-скану"
-            : "Відкриття моделі…"}{" "}
+            ? t("Перегляд 3D-скану")
+            : t("Відкриття моделі…")}{" "}
         {selected?.userData.note && " · " + selected.userData.note}
       </div>
       <div className="studio-tools">
@@ -429,7 +434,7 @@ export default function Studio() {
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
           >
-            {["Рух", "Поворот", "Масштаб"][i]}
+            {[t("Рух"), t("Поворот"), t("Масштаб")][i]}
           </button>
         ))}
         <button
@@ -437,7 +442,7 @@ export default function Studio() {
           aria-pressed={snap}
           onClick={() => setSnap(!snap)}
         >
-          Прив’язка
+          {t("Прив’язка")}
         </button>
         <button
           disabled={lock || !past.current.length}
@@ -448,7 +453,7 @@ export default function Studio() {
             tick();
           }}
         >
-          Скасувати
+          {t("Скасувати")}
         </button>
         <button
           disabled={lock || !future.current.length}
@@ -459,28 +464,28 @@ export default function Studio() {
             tick();
           }}
         >
-          Повторити
+          {t("Повторити")}
         </button>
         <button disabled={lock || !model} onClick={() => select(model)}>
-          Уся модель
+          {t("Уся модель")}
         </button>
         <button disabled={lock || !selected} onClick={() => run(cut)}>
-          Переріз ½
+          {t("Переріз ½")}
         </button>
         <button
           disabled={lock || !(selected instanceof T.Mesh)}
           onClick={snapToObject}
         >
-          Прив’язати до сусіднього об’єкта
+          {t("Прив’язати до сусіднього об’єкта")}
         </button>
         <button disabled={lock || !selected} onClick={() => run(settle)}>
-          На площину
+          {t("На площину")}
         </button>
       </div>
       <div className="studio-tools">
         <input
-          aria-label="Анотація об’єкта"
-          placeholder="Анотація об’єкта"
+          aria-label={t("Анотація об’єкта")}
+          placeholder={t("Анотація об’єкта")}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
         />
@@ -500,14 +505,14 @@ export default function Studio() {
             setLabel("");
           }}
         >
-          Підписати
+          {t("Підписати")}
         </button>
         <button
           disabled={busy || !!splat || !model}
           aria-pressed={trace}
           onClick={() => setTrace(!trace)}
         >
-          Трасування променів
+          {t("Трасування променів")}
         </button>
       </div>
       <div className="studio-tools">
@@ -529,7 +534,7 @@ export default function Studio() {
                   multiple: false,
                   types: [
                     {
-                      description: "3D-моделі та скани",
+                      description: t("3D-моделі та скани"),
                       accept: {
                         "application/octet-stream": [".glb", ".splat"],
                       },
@@ -544,7 +549,7 @@ export default function Studio() {
             });
           }}
         >
-          Імпорт GLB / SPLAT
+          {t("Імпорт GLB / SPLAT")}
         </button>
         <input
           hidden
@@ -557,7 +562,7 @@ export default function Studio() {
           }}
         />
         <select
-          aria-label="Формат експорту"
+          aria-label={t("Формат експорту")}
           value={fmt}
           onChange={(e) => setFmt(e.target.value)}
         >
@@ -578,47 +583,47 @@ export default function Studio() {
             })
           }
         >
-          Експорт
+          {t("Експорт")}
         </button>
         <button
           disabled={lock || !model}
           onClick={() =>
             run(async () => {
               await set("rasb-relief-project", await binaryModel(model!));
-              notify("Модель збережено на пристрої.");
+              notify(t("Модель збережено на пристрої."));
             })
           }
         >
-          Зберегти модель
+          {t("Зберегти модель")}
         </button>
         <button
           disabled={busy || !view}
           onClick={() =>
             run(async () => {
               const b = await get<ArrayBuffer>("rasb-relief-project");
-              if (!b) throw Error("Збереженої моделі ще немає.");
+              if (!b) throw Error(t("Збереженої моделі ще немає."));
               await importBytes(b);
             })
           }
         >
-          Відновити
+          {t("Відновити")}
         </button>
       </div>
       <div className="studio-tools">
         <label>
-          Вигляд{" "}
+          {t("Вигляд")}{" "}
           <select
             disabled={lock}
             value={look}
             onChange={(e) => setLook(e.target.value as Look)}
           >
             {Object.entries({
-              normal: "Студійний",
-              ao: "Контактні тіні",
-              reflection: "Відбиття",
-              focus: "Глибина різкості",
-              glow: "Світіння",
-              outline: "Контур вибору",
+              normal: t("Студійний"),
+              ao: t("Контактні тіні"),
+              reflection: t("Відбиття"),
+              focus: t("Глибина різкості"),
+              glow: t("Світіння"),
+              outline: t("Контур вибору"),
             }).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -641,12 +646,12 @@ export default function Studio() {
               })
             }
           >
-            Перегляд у VR
+            {t("Перегляд у VR")}
           </button>
         )}
       </div>
       <div ref={panel} />
-      {busy && <p role="status">Обробка…</p>}
+      {busy && <p role="status">{t("Обробка…")}</p>}
     </div>
   );
 }

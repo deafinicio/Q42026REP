@@ -1,8 +1,9 @@
+import { t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import {
   featureGalleryIds,
-  galleryPhotos,
+  featurePhotos,
   isFeatureGallery,
 } from "./galleries";
 import { parseReport, type Report } from "./report";
@@ -10,10 +11,16 @@ const localOrigin = Symbol("local"),
   remoteOrigin = Symbol("peer");
 function fields(data: Report) {
   const out: Record<string, string> = {};
-  for (const k of ["conclusions", "nextSteps"] as const)
-    out[k] = JSON.stringify(data[k]);
+  for (const k of [
+    "conclusions",
+    "nextSteps",
+    "conclusionsEn",
+    "nextStepsEn",
+    "slides",
+  ] as const)
+    out[k] = JSON.stringify(data[k] ?? (k === "slides" ? {} : []));
   for (const id of featureGalleryIds)
-    out["gallery." + id] = JSON.stringify(galleryPhotos(id, data));
+    out["gallery." + id] = JSON.stringify(featurePhotos(id, data));
   data.months.forEach((m, i) => {
     for (const [k, v] of Object.entries(m))
       out[i + "." + k] = JSON.stringify(v);
@@ -30,7 +37,16 @@ function merge(doc: Y.Doc, data: Report) {
 function read(doc: Y.Doc, base: Report) {
   const obj = structuredClone(base);
   for (const [k, v] of doc.getMap<string>("report")) {
-    if (k === "conclusions" || k === "nextSteps") obj[k] = JSON.parse(v);
+    if (
+      [
+        "conclusions",
+        "nextSteps",
+        "conclusionsEn",
+        "nextStepsEn",
+        "slides",
+      ].includes(k)
+    )
+      Object.assign(obj, { [k]: JSON.parse(v) });
     else {
       const [idx, key] = k.split(".");
       if (idx === "gallery" && isFeatureGallery(key)) {
@@ -43,6 +59,7 @@ function read(doc: Y.Doc, base: Report) {
           "id",
           "photos",
           "highlight",
+          "highlightEn",
           "sessions",
           "participants",
           "communities",
@@ -120,7 +137,7 @@ export default function PeerEditor({
     if (host) merge(doc, latest.current);
     const attach = (ch: RTCDataChannel) => {
       const connected = () =>
-        say("З’єднано. Зміни полів передаються між двома редакторами.");
+        say(t("З’єднано. Зміни полів передаються між двома редакторами."));
       ch.binaryType = "arraybuffer";
       let parts: Uint8Array<ArrayBuffer>[] = [],
         length = 0,
@@ -137,7 +154,7 @@ export default function PeerEditor({
             }
             if (ch.readyState === "open") ch.send("end");
           })
-          .catch(() => say("З’єднання перервано."));
+          .catch(() => say(t("З’єднання перервано.")));
       };
       ch.onopen = () => {
         if (host) {
@@ -149,7 +166,7 @@ export default function PeerEditor({
       };
       ch.onclose = () => {
         s.live = false;
-        if (session.current === s) say("Сеанс завершено.");
+        if (session.current === s) say(t("Сеанс завершено."));
       };
       ch.onmessage = (e) => {
         try {
@@ -178,7 +195,7 @@ export default function PeerEditor({
           }
         } catch {
           ch.close();
-          say("Отримано несумісні дані.");
+          say(t("Отримано несумісні дані."));
         }
       };
       doc.on("update", (u: Uint8Array, origin: unknown) => {
@@ -189,7 +206,7 @@ export default function PeerEditor({
     else pc.ondatachannel = (e) => attach(e.channel);
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === "failed")
-        say("З’єднання недоступне в цій мережі.");
+        say(t("З’єднання недоступне в цій мережі."));
     };
     return pc;
   }
@@ -201,7 +218,7 @@ export default function PeerEditor({
         show(await description(pc, true));
         say(
           hasRoute(pc.localDescription)
-            ? "Передайте запрошення колезі."
+            ? t("Передайте запрошення колезі.")
             : noRoute,
         );
       } else {
@@ -212,7 +229,7 @@ export default function PeerEditor({
           show(await description(pc, false));
           say(
             hasRoute(pc.localDescription) && hasRoute(remote)
-              ? "Поверніть відповідь власнику запрошення."
+              ? t("Поверніть відповідь власнику запрошення.")
               : noRoute,
           );
         } else if (remote.type === "answer" && session.current) {
@@ -227,26 +244,26 @@ export default function PeerEditor({
         } else throw Error();
       }
     } catch {
-      say("Перевірте код і підтримку WebRTC.");
+      say(t("Перевірте код і підтримку WebRTC."));
     } finally {
       busy(false);
     }
   }
   return (
     <details className="peer">
-      <summary>Спільне редагування в локальній мережі</summary>
+      <summary>{t("Спільне редагування в локальній мережі")}</summary>
       <p className="hint">
-        Один редактор створює запрошення. Другий вставляє його та повертає
-        відповідь. Після з’єднання обидва працюють із чернеткою автора
-        запрошення. Збереження на кожному пристрої окреме.
+        {t(
+          "Один редактор створює запрошення. Другий вставляє його та повертає відповідь. Після з’єднання обидва працюють із чернеткою автора запрошення. Збереження на кожному пристрої окреме.",
+        )}
       </p>
       <div className="studio-tools">
         <button disabled={working} onClick={() => act(true)}>
-          Створити запрошення
+          {t("Створити запрошення")}
         </button>
       </div>
       <label>
-        Запрошення або відповідь колеги
+        {t("Запрошення або відповідь колеги")}
         <textarea
           rows={2}
           value={signal}
@@ -255,12 +272,12 @@ export default function PeerEditor({
       </label>
       <div className="studio-tools">
         <button disabled={working || !signal} onClick={() => act(false)}>
-          Прийняти код
+          {t("Прийняти код")}
         </button>
       </div>
       {out && (
         <label>
-          Код для колеги
+          {t("Код для колеги")}
           <textarea
             rows={2}
             readOnly
@@ -270,7 +287,7 @@ export default function PeerEditor({
         </label>
       )}
       <span role="status" className="hint">
-        {status}
+        {t(status)}
       </span>
     </details>
   );

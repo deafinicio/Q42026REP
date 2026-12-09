@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import * as T from "three";
 import { download } from "./state";
 export async function binaryModel(obj: T.Object3D) {
@@ -68,7 +69,7 @@ export async function saveVideo(
     !globalThis.VideoEncoder ||
     !(await VideoEncoder.isConfigSupported(config)).supported
   )
-    throw Error("Цей браузер не підтримує експорт WebM через WebCodecs.");
+    throw Error(t("Цей браузер не підтримує експорт WebM через WebCodecs."));
   const { Muxer, ArrayBufferTarget } = await import("webm-muxer");
   const target = new ArrayBufferTarget();
   const mux = new Muxer({

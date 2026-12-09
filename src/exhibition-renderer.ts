@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import type { Theme } from "./i18n";
 import { rooms } from "./exhibits";
 import { makeWorld, roomX, type ExhibitHit } from "./exhibition-world";
 
@@ -8,6 +9,7 @@ export type TourView = {
   gallery: boolean;
   motion: boolean;
   paused: boolean;
+  theme: Theme;
 };
 type Pose = { eye: T.Vector3; target: T.Vector3; fov: number };
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -118,6 +120,7 @@ export async function openExhibition(
   let started = 0,
     duration = 1100,
     lastRoom = -2,
+    lastTheme: Theme | undefined,
     lastGallery = false,
     lastFrame = 0,
     slow = 0,
@@ -200,7 +203,12 @@ export async function openExhibition(
     function draw(now: number) {
       if (finished || signal.aborted) return;
       try {
-        const { room, gallery, motion, paused } = state();
+        const { room, gallery, motion, paused, theme } = state();
+        if (theme !== lastTheme) {
+          world.setTheme(theme);
+          lastTheme = theme;
+          needsRender = true;
+        }
         if (!paused && !(document.hidden && seen)) {
           const frameTime = now - lastFrame;
           lastFrame = now;

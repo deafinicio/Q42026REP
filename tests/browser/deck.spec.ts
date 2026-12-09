@@ -56,6 +56,10 @@ test("local values survive reload", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Налаштування показу" }).click();
   await page.getByRole("button", { name: "Редагувати звіт" }).click();
+  await page
+    .getByRole("navigation", { name: "Кімната для редагування" })
+    .getByRole("button", { name: "Статистика", exact: true })
+    .click();
   await page.getByRole("spinbutton", { name: "Сесії", exact: true }).fill("0");
   await page.getByLabel("Ключові події").fill("Перевірка редактора");
   await page.getByRole("button", { name: "Зберегти чернетку" }).click();
@@ -104,16 +108,17 @@ test("baked scene is visually stable across navigation", async ({ page }) => {
     scale: "css",
   });
 });
-test("five themed entrances and editable camp photos", async ({ page }) => {
+test("six themed entrances and editable camp photos", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const entrances = page.getByRole("navigation", { name: "Зали виставки" });
-  await expect(entrances.getByRole("button")).toHaveCount(5);
+  await expect(entrances.getByRole("button")).toHaveCount(6);
   for (const [title, id, theme] of [
     ["Статистика", "results", "Робота в цифрах"],
     ["Літній табір", "camp", "Regional Summer Camp 2026"],
     ["Дашборд", "map", "Дашборд і мапа сесій"],
-    ["Цифровий освітній простір", "studio", "Цифровий освітній простір"],
+    ["Класи безпеки", "safety", "Оснащуємо класи безпеки"],
+    ["Освітній простір", "studio", "Цифровий освітній простір"],
     ["VR-ігри", "vr", "Навчальні ігри у VR"],
   ]) {
     await entrances
@@ -129,7 +134,9 @@ test("five themed entrances and editable camp photos", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Додати фото", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Серпень", exact: true }),
+    page
+      .getByRole("navigation", { name: "Кімната для редагування" })
+      .getByRole("button", { name: "Літній табір", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const image = {
     name: "sample.png",
@@ -230,6 +237,11 @@ test("clicker advances through all photos then the live map, dashboard, studio a
   ).toBeVisible();
   await next();
   await next();
+  await expect(page).toHaveURL(/#safety$/);
+  await expect(page.locator(".room-figure")).toHaveText("14");
+  await next();
+  await expect(page).toHaveURL(/#safety\/wall$/);
+  await next();
   await expect(
     page.getByRole("heading", {
       name: "Цифровий освітній простір",
@@ -290,7 +302,7 @@ test("clicker works with focus inside the same-origin map and dashboard", async 
     await control.click();
     await page.keyboard.press("PageDown");
     await expect(page).toHaveURL(
-      title === "Мапа сесій" ? /#map\/dashboard$/ : /#studio$/,
+      title === "Мапа сесій" ? /#map\/dashboard$/ : /#safety$/,
     );
   }
 });
@@ -306,6 +318,10 @@ test("peer editor exchanges signaling and handles available network routes", asy
       await page.goto("http://127.0.0.1:4173/Q42026REP/");
       await page.getByRole("button", { name: "Налаштування показу" }).click();
       await page.getByRole("button", { name: "Редагувати звіт" }).click();
+      await page
+        .getByRole("navigation", { name: "Кімната для редагування" })
+        .getByRole("button", { name: "Статистика", exact: true })
+        .click();
       await page
         .getByText("Спільне редагування в локальній мережі", { exact: true })
         .click();
@@ -356,7 +372,7 @@ test("the 3D portal starts a camera flight and arrives inside the room", async (
   const canvas = world.locator("canvas");
   const box = (await canvas.boundingBox())!;
   await canvas.click({
-    position: { x: box.width * 0.32, y: box.height * 0.54 },
+    position: { x: box.width * 0.27, y: box.height * 0.54 },
   });
   await expect(page).toHaveURL(/#camp$/);
   await expect(canvas).toHaveAttribute("data-moving", "true");

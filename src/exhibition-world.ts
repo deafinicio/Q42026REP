@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rooms as exhibitRooms } from "./exhibits";
+import type { Theme } from "./i18n";
 import outline from "./kharkiv-outline.json";
 
 export type ExhibitHit = { room: number };
@@ -600,6 +601,28 @@ function virtualReality(b: Build, accent: Material) {
     b.ball(side * 0.97, 1.7, -5.46, 0.09, 0.047, 0.1, black);
   }
 }
+function safetyClassroom(b: Build, accent: Material) {
+  plinth(b, 6.3, 5.2, -6.45, accent);
+  const board = paint("#355477", 0.58, 0.18);
+  b.box(0.15, 2.7, -8.71, 4.8, 2.45, 0.16, graphite);
+  b.box(0.15, 2.7, -8.61, 4.55, 2.19, 0.052, board);
+  b.box(0.15, 1.46, -8.58, 4.8, 0.045, 0.18, steel);
+  // An equipment classroom, with unlabeled teaching aids and storage.
+  for (const x of [-1.53, 1.5]) {
+    table(b, x, 1.05, -6.65, 1.85, 0.88, white);
+    for (const side of [-0.45, 0.45]) chair(b, x + side, -5.72, blue);
+    b.box(x + 0.38, 1.12, -6.67, 0.38, 0.05, 0.5, blue);
+    b.box(x - 0.44, 1.13, -6.68, 0.25, 0.08, 0.3, cloth);
+  }
+  table(b, 0.1, 1.12, -7.8, 1.45, 0.55, white);
+  b.box(0.1, 1.25, -7.8, 0.46, 0.16, 0.3, graphite);
+  b.ball(0.1, 1.25, -7.625, 0.065, 0.065, 0.025, glass);
+  b.box(2.76, 1.24, -7.9, 0.56, 1.92, 1.2, graphite);
+  for (let i = 0; i < 3; i++) {
+    b.box(2.76, 0.47 + i * 0.53, -7.9, 0.58, 0.06, 1.22, white);
+    b.box(2.76, 0.7 + i * 0.53, -7.9, 0.45, 0.35, 0.75, i % 2 ? cloth : blue);
+  }
+}
 export function makeWorld() {
   const scene = new T.Scene();
   scene.background = new T.Color(air);
@@ -703,6 +726,7 @@ export function makeWorld() {
       results: analytics,
       camp,
       map: geography,
+      safety: safetyClassroom,
       studio,
       vr: virtualReality,
     };
@@ -734,5 +758,57 @@ export function makeWorld() {
       }
     });
   }
-  return { scene, rooms, hits, dispose };
+  const originalColors = new Map<Material, T.Color>();
+  scene.traverse((object) => {
+    if (
+      object instanceof T.Mesh &&
+      object.material instanceof T.MeshStandardMaterial
+    )
+      originalColors.set(object.material, object.material.color.clone());
+  });
+  const lightColors = new Map<Material, string>([
+    [wall, "#f0f5fa"],
+    [floor, "#dce6ef"],
+    [graphite, "#9fb5ca"],
+    [steel, "#738da7"],
+    [black, "#253b55"],
+    [white, "#f8fbff"],
+    [oak, "#bec5cc"],
+    [blue, "#3e83b8"],
+    [cloth, "#83acba"],
+  ]);
+  const darkColors = new Map<Material, string>([
+    [wall, "#202a35"],
+    [floor, "#26313a"],
+    [graphite, "#293746"],
+    [steel, "#586873"],
+    [black, "#111a20"],
+    [white, "#cdd8dc"],
+    [oak, "#876e59"],
+    [blue, "#3c6177"],
+    [cloth, "#63898a"],
+  ]);
+  function setTheme(theme: Theme) {
+    const light = theme === "light";
+    scene.background = new T.Color(light ? "#f6f9fc" : air);
+    scene.fog = new T.FogExp2(light ? "#f6f9fc" : air, light ? 0.009 : 0.014);
+    for (const [material, color] of originalColors) {
+      material.color.copy(color);
+      if (darkColors.has(material))
+        material.color.set(darkColors.get(material)!);
+      if (lightColors.has(material) && light)
+        material.color.set(lightColors.get(material)!);
+    }
+    rooms.forEach(({ accent }, i) => {
+      const color = light
+        ? ["#1482a4", "#ac7623", "#168ca8", "#477dd6", "#8160c5", "#c66687"][i]
+        : exhibitRooms[i].color;
+      accent.color.set(color);
+      accent.emissive.set(color);
+      accent.emissiveIntensity = light ? 0.23 : 0.77;
+    });
+    ambient.intensity = light ? 2.15 : 1.67;
+    scene.userData.invalidate = true;
+  }
+  return { scene, rooms, hits, dispose, setTheme };
 }

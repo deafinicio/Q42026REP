@@ -1,4 +1,3 @@
-import { months } from "./exhibits";
 import type { Photo, Report } from "./report";
 
 export const featureGalleryIds = ["studio", "vr"] as const;
@@ -38,6 +37,9 @@ export function featurePhotos(id: FeatureGallery, report: Report): Photo[] {
 
 const emptyPhotos: Photo[] = [];
 export function galleryPhotos(id: string, report: Report): Photo[] {
+  const custom =
+    report.slides?.[id as keyof NonNullable<Report["slides"]>]?.photos;
+  if (custom !== undefined) return custom;
   if (id === "camp") return report.months[0].photos;
   if (id === "results")
     return report.months.slice(1, 4).flatMap((month) => month.photos);
@@ -50,13 +52,8 @@ export function galleryPhotos(id: string, report: Report): Photo[] {
 export function hasGallery(id: string, report: Report) {
   return (
     id === "camp" ||
+    id === "safety" ||
     isFeatureGallery(id) ||
     (id === "results" && galleryPhotos(id, report).length > 0)
   );
-}
-
-export function galleryEditorTab(id: string) {
-  if (isFeatureGallery(id))
-    return months.length + featureGalleryIds.indexOf(id);
-  return id === "results" ? 1 : 0;
 }
