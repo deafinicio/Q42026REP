@@ -138,7 +138,8 @@ export default function Editor() {
         e.preventDefault();
         const file = e.dataTransfer.files[0];
         if (file?.name.endsWith(".json")) void importFile(file);
-        else if (roomId !== "cover" && roomId !== "map") void addPhoto(file);
+        else if (roomId !== "cover" && roomId !== "finale" && roomId !== "map")
+          void addPhoto(file);
       }}
     >
       <p className="hint">
@@ -315,7 +316,7 @@ export default function Editor() {
           </details>
         </>
       )}
-      {roomId !== "cover" && roomId !== "map" && (
+      {roomId !== "cover" && roomId !== "finale" && roomId !== "map" && (
         <>
           <h3>{t("Фотографії кімнати")}</h3>
           {photos.map((photo, i) => (

@@ -139,7 +139,7 @@ footer {
   border: 0;
 }
 .rail {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 0;
   padding-top: 4px;
 }
@@ -592,4 +592,11 @@ footer {
 }
 [data-theme="light"] .studio-status {
   color: #315770;
+}
+
+.tour-finale .tour-cover-copy {
+  animation: enter 0.65s ease both;
+}
+.still .tour-finale .tour-cover-copy {
+  animation: none;
 }

@@ -4,6 +4,7 @@ import { months, rooms, type RoomId } from "./exhibits";
 export const chapters = [
   { id: "cover", title: "Обкладинка" },
   ...rooms,
+  { id: "finale", title: "Завершення" },
 ] as const;
 export const metrics = {
   sessions: "Сесії",
@@ -21,7 +22,7 @@ export type SlideCopy = {
   figure?: string;
 };
 export type SlideContent = { uk: SlideCopy; en: SlideCopy; photos?: Photo[] };
-export type SlideId = "cover" | RoomId;
+export type SlideId = "cover" | "finale" | RoomId;
 export type Month = {
   id: string;
   highlight: string;

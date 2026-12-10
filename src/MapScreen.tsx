@@ -32,7 +32,14 @@ export function MapScreen({
       const doc = iframe.contentDocument;
       // GitHub Pages serves the presentation and map on the same origin.
       // The new document is available before it finishes loading tiles and scripts.
-      if (!doc || doc.URL !== url || doc === linked) return;
+      if (!doc || doc === linked) return;
+      const actual = new URL(doc.URL);
+      const expected = new URL(url);
+      if (
+        actual.origin !== expected.origin ||
+        actual.pathname !== expected.pathname
+      )
+        return;
       linked?.removeEventListener("keydown", listener, true);
       linked = doc;
       doc.addEventListener("keydown", listener, true);

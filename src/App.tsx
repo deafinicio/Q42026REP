@@ -123,6 +123,8 @@ export default function App() {
   const chart = exhibit?.id === "results";
   const selectedMonth = monthFromHash(location.hash);
   const cover = step === 0;
+  const finale = chapters[step].id === "finale";
+  const wide = cover || finale;
   function enter(index: number) {
     goto(index + 1);
   }
@@ -192,7 +194,6 @@ export default function App() {
         "PageUp",
       ].includes(e.key)
     ) {
-      if (e.key === " " && /BUTTON|A/.test(element?.tagName ?? "")) return;
       e.preventDefault();
       if (mapScreen) e.stopPropagation();
       move(["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key) ? -1 : 1);
@@ -294,13 +295,14 @@ export default function App() {
         <div
           className={
             "tour " +
-            (cover ? "tour-cover" : "tour-room") +
+            (wide ? "tour-cover" : "tour-room") +
+            (finale ? " tour-finale" : "") +
             (gallery ? " tour-wall" : "") +
             (chart && !gallery ? " tour-results" : "")
           }
         >
           <Exhibition
-            index={cover ? -1 : exhibitIndex}
+            index={wide ? -1 : exhibitIndex}
             gallery={gallery}
             onSelect={enter}
           >
@@ -312,13 +314,13 @@ export default function App() {
               />
             )}
           </Exhibition>
-          {cover ? (
+          {wide ? (
             <div className="tour-cover-copy">
               <div className="eyebrow">
                 <i />
-                {t("ЗВІТ ПРО ДІЯЛЬНІСТЬ")}
+                {finale ? copy.label : t("ЗВІТ ПРО ДІЯЛЬНІСТЬ")}
               </div>
-              <h1>
+              <h1 aria-label={copy.title.replace(/\n/g, " ")}>
                 {copy.title.split("\n").map((line, i) => (
                   <span className={i ? "headline-accent" : ""} key={i}>
                     {line}
@@ -405,6 +407,13 @@ export default function App() {
                 <ArrowRight size={18} />
               </button>
               <ExhibitLinks onSelect={enter} />
+            </div>
+          ) : finale ? (
+            <div className="tour-bottom">
+              <button className="secondary tour-start" onClick={() => goto(0)}>
+                <RotateCcw size={17} />
+                {t("На початок")}
+              </button>
             </div>
           ) : galleryAvailable ? (
             <div className="tour-tools" aria-label={t("Ракурс залу")}>

@@ -229,11 +229,13 @@ export async function openExhibition(
               transition = flight(waypoints);
               started = now;
               duration =
-                room >= 0 && lastRoom >= 0 && room !== lastRoom
-                  ? 2320
-                  : room === lastRoom
-                    ? 1050
-                    : 1600;
+                room < 0
+                  ? 2600
+                  : room >= 0 && lastRoom >= 0 && room !== lastRoom
+                    ? 2320
+                    : room === lastRoom
+                      ? 1050
+                      : 1600;
             }
             lastRoom = room;
             lastGallery = gallery;

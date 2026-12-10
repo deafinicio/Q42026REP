@@ -2,6 +2,24 @@ import type { Report, SlideContent, SlideCopy, SlideId } from "./report";
 import type { Language } from "./i18n";
 
 export const defaultSlides: Record<SlideId, SlideContent> = {
+  finale: {
+    uk: {
+      label: "Завершення",
+      title: "Дякуємо\nза увагу.",
+      date: "Серпень — грудень 2026",
+      description:
+        "Відділ протимінної діяльності · Харківська обласна організація ТЧХУ",
+      items: [],
+    },
+    en: {
+      label: "Closing",
+      title: "Thank you\nfor your attention.",
+      date: "August — December 2026",
+      description:
+        "Mine Action Department · Ukrainian Red Cross, Kharkiv Regional Branch",
+      items: [],
+    },
+  },
   cover: {
     uk: {
       label: "Обкладинка",

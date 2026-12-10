@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { resolve } from "node:path";
+import { readFile } from "node:fs/promises";
 test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
@@ -15,10 +16,10 @@ test("cover, clicker, contents and boundaries", async ({ page }) => {
   await page.keyboard.press("PageDown");
   await expect(page).toHaveURL(/#map$/);
   await page.keyboard.press("End");
-  await expect(page).toHaveURL(/#vr$/);
+  await expect(page).toHaveURL(/#finale$/);
   await expect(
     page.getByRole("button", { name: "Наступний розділ" }),
-  ).toBeEnabled();
+  ).toBeDisabled();
   await page.getByRole("button", { name: "Зміст", exact: true }).click();
   await page
     .getByRole("dialog")
@@ -276,6 +277,12 @@ test("clicker advances through all photos then the live map, dashboard, studio a
       .getByRole("img", { name: /Ілюстрація віртуального маршруту/ }),
   ).toBeVisible();
   await next();
+  await expect(page).toHaveURL(/#finale$/);
+  await expect(page.locator(".ex-world")).toHaveAttribute(
+    "data-exhibit",
+    "foyer",
+  );
+  await prev();
   await expect(page).toHaveURL(/#vr\/photo-2$/);
 });
 test("clicker works with focus inside the same-origin map and dashboard", async ({
@@ -388,4 +395,142 @@ test("the 3D portal starts a camera flight and arrives inside the room", async (
     timeout: 6000,
   });
   await expect(world).toHaveAttribute("data-view", "gallery");
+  await page.keyboard.press("End");
+  await expect(page).toHaveURL(/#finale$/);
+  await expect(canvas).toHaveAttribute("data-moving", "true");
+  await expect(canvas).not.toHaveAttribute("data-moving", "true", {
+    timeout: 7000,
+  });
+  await expect(world).toHaveAttribute("data-exhibit", "foyer");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "Дякуємо за увагу.",
+  );
+});
+
+test("every clicker key traverses all rooms, photos, embedded tools and finale in both directions", async ({
+  browser,
+}) => {
+  for (const [key, reverse] of [
+    ["PageDown", "PageUp"],
+    ["ArrowRight", "ArrowLeft"],
+    ["Space", "ArrowLeft"],
+  ]) {
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    try {
+      const host = "https://deafinicio.github.io";
+      await page.route(host + "/Q42026REP/**", (route) => {
+        const asset = new URL(route.request().url()).pathname.slice(
+          "/Q42026REP/".length,
+        );
+        return route.fulfill({ path: resolve("dist", asset || "index.html") });
+      });
+      await page.route("**/report.json", async (route) => {
+        const data = JSON.parse(
+          await readFile(resolve("public/report.json"), "utf8"),
+        );
+        const photo = (caption: string) => ({
+          src: "assets/exhibition/studio.webp",
+          caption,
+        });
+        data.months[0].photos = [photo("Табір 1"), photo("Табір 2")];
+        data.months[1].photos = [photo("Статистика 1"), photo("Статистика 2")];
+        data.slides = {
+          safety: {
+            uk: {
+              label: "Класи безпеки",
+              title: "Класи безпеки",
+              date: "",
+              description: "",
+              items: [],
+            },
+            en: {
+              label: "Safety classrooms",
+              title: "Safety classrooms",
+              date: "",
+              description: "",
+              items: [],
+            },
+            photos: [photo("Класи 1"), photo("Класи 2")],
+          },
+        };
+        await route.fulfill({ json: data });
+      });
+      await page.route(host + "/mine-risk-map/**", (route) =>
+        route.fulfill({
+          contentType: "text/html; charset=utf-8",
+          // The map can update its filters before the parent attaches the clicker.
+          body: '<button id="inside">Map interaction</button><script>history.replaceState(null,"",location.pathname+"?filter=active#view")</script>',
+        }),
+      );
+      await page.goto(host + "/Q42026REP/");
+      await page.getByRole("button", { name: "Розпочати перегляд" }).waitFor();
+      const route = [
+        "results",
+        "results/wall",
+        "results/photo-1",
+        "results/photo-2",
+        "camp",
+        "camp/wall",
+        "camp/photo-1",
+        "camp/photo-2",
+        "map",
+        "map/map",
+        "map/dashboard",
+        "safety",
+        "safety/wall",
+        "safety/photo-1",
+        "safety/photo-2",
+        "studio",
+        "studio/wall",
+        "studio/photo-1",
+        "studio/photo-2",
+        "vr",
+        "vr/wall",
+        "vr/photo-1",
+        "vr/photo-2",
+        "finale",
+      ];
+      async function focusTool() {
+        const iframe = page.locator(".map-screen iframe");
+        if (await iframe.count()) {
+          await page
+            .frameLocator(".map-screen iframe")
+            .locator("#inside")
+            .click();
+        }
+      }
+      // Keep focus on a button to exercise Space from presentation controls too.
+      await page.getByRole("button", { name: "Зміст", exact: true }).focus();
+      for (const hash of route) {
+        await focusTool();
+        await page.keyboard.press(key);
+        await expect(page).toHaveURL(new RegExp("#" + hash + "$"));
+        if (hash === "results")
+          await expect(
+            page.getByRole("button", { name: "Фотостінка", exact: true }),
+          ).toBeVisible();
+      }
+      await expect(
+        page.getByRole("heading", { level: 1 }),
+      ).toHaveAccessibleName("Дякуємо за увагу.");
+      await expect(page.locator(".ex-world")).toHaveAttribute(
+        "data-exhibit",
+        "foyer",
+      );
+      await expect(
+        page.getByRole("button", { name: "Наступний розділ" }),
+      ).toBeDisabled();
+      for (const hash of [...route.slice(0, -1)].reverse().concat("cover")) {
+        await focusTool();
+        await page.keyboard.press(reverse);
+        await expect(page).toHaveURL(new RegExp("#" + hash + "$"));
+      }
+    } finally {
+      await context.close();
+    }
+  }
 });
